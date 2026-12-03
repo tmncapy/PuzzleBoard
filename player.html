@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Người chơi — Bấm chuông</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        min-height: 100dvh;
+        background-color: #090a0f;
+        color: #ffffff;
+        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+        overflow: hidden;
+        user-select: none;
+        touch-action: manipulation;
+      }
+
+      .screen {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .screen.hidden {
+        display: none;
+      }
+
+      /* ===================== SCREEN 1: CHỌN MÀU & THAM GIA ===================== */
+      #join-screen {
+        align-items: center;
+        justify-content: center;
+        padding: clamp(20px, 4vw, 48px);
+        background-color: #090a0f;
+        overflow-y: auto;
+      }
+
+      .join-shell {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(20px, 3vh, 36px);
+      }
+
+      .join-header {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .join-title {
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(1.85rem, 4.2vw, 3rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        text-wrap: balance;
+      }
+
+      .join-subtitle {
+        font-size: clamp(0.95rem, 1.6vw, 1.125rem);
+        color: #9ca3af;
+        font-weight: 500;
+      }
+
+      .color-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(14px, 2.2vw, 24px);
+      }
+
+      @media (max-width: 680px) {
+        .color-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+      }
+
+      .color-option {
+        position: relative;
+        min-height: clamp(120px, 24vh, 230px);
+        border-radius: 18px;
+        border: 3px solid transparent;
+        padding: clamp(18px, 2.5vw, 28px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 150ms ease,
+          filter 150ms ease;
+      }
+
+      @media (max-width: 680px) {
+        .color-option {
+          min-height: 84px;
+          flex-direction: row;
+          justify-content: space-between;
+          padding: 18px 24px;
+        }
+      }
+
+      .color-option:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.06);
+      }
+
+      .color-option:active {
+        transform: scale(0.98);
+      }
+
+      .color-option:focus-visible {
+        outline: 3px solid #ffffff;
+        outline-offset: 4px;
+      }
+
+      .color-option[data-color="0"] {
+        background-color: #d9121f;
+        color: #ffffff;
+      }
+
+      .color-option[data-color="1"] {
+        background-color: #facc15;
+        color: #0b0c10;
+      }
+
+      .color-option[data-color="2"] {
+        background-color: #009fe3;
+        color: #ffffff;
+      }
+
+      .color-option.selected {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 18px 40px rgba(0, 0, 0, 0.45);
+        transform: translateY(-3px);
+      }
+
+      .color-option[data-color="1"].selected {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      .color-name {
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+        font-weight: 800;
+        letter-spacing: 0.01em;
+      }
+
+      .color-meta {
+        font-size: clamp(0.88rem, 1.3vw, 1rem);
+        font-weight: 600;
+        opacity: 0.88;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .join-footer {
+        display: flex;
+        gap: 12px;
+        align-items: stretch;
+        max-width: 760px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      @media (max-width: 680px) {
+        .join-footer {
+          flex-direction: column;
+        }
+      }
+
+      .room-code-input {
+        width: 165px;
+        flex-shrink: 0;
+        min-height: 54px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1.5px solid #2b2f3a;
+        background-color: #12151e;
+        color: #ffffff;
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        text-align: center;
+        outline: none;
+        transition: border-color 150ms ease;
+      }
+
+      @media (max-width: 680px) {
+        .room-code-input {
+          width: 100%;
+        }
+      }
+
+      .room-code-input::placeholder {
+        color: #6b7280;
+        letter-spacing: 0.02em;
+        font-weight: 500;
+      }
+
+      .room-code-input:focus {
+        border-color: #ffffff;
+      }
+
+      .name-input {
+        flex: 1;
+        min-height: 54px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 1.5px solid #2b2f3a;
+        background-color: #12151e;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 150ms ease;
+      }
+
+      .name-input::placeholder {
+        color: #6b7280;
+        font-weight: 500;
+      }
+
+      .name-input:focus {
+        border-color: #ffffff;
+      }
+
+      .join-btn {
+        min-height: 54px;
+        min-width: 180px;
+        padding: 0 32px;
+        border-radius: 12px;
+        border: none;
+        background-color: #ffffff;
+        color: #090a0f;
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: 1.125rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 120ms ease, opacity 150ms ease, background-color 150ms ease;
+      }
+
+      .join-btn:hover:not(:disabled) {
+        background-color: #e5e7eb;
+      }
+
+      .join-btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .join-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* ===================== SCREEN 2: SINGLE-COLOR BUZZER & SCORE ===================== */
+      #play-screen {
+        --bg-solid: #d9121f;
+        --fg-solid: #ffffff;
+        --fg-muted: rgba(255, 255, 255, 0.82);
+        --surface-btn: rgba(0, 0, 0, 0.2);
+        --surface-btn-hover: rgba(0, 0, 0, 0.32);
+        background-color: var(--bg-solid);
+        color: var(--fg-solid);
+        justify-content: space-between;
+        align-items: center;
+        padding: max(20px, env(safe-area-inset-top)) clamp(20px, 4vw, 44px)
+          max(24px, env(safe-area-inset-bottom));
+        cursor: default;
+        transition: background-color 180ms ease;
+      }
+
+      #play-screen[data-theme="0"] {
+        --bg-solid: #d9121f;
+        --fg-solid: #ffffff;
+        --fg-muted: rgba(255, 255, 255, 0.84);
+        --surface-btn: rgba(0, 0, 0, 0.22);
+        --surface-btn-hover: rgba(0, 0, 0, 0.34);
+      }
+
+      #play-screen[data-theme="1"] {
+        --bg-solid: #facc15;
+        --fg-solid: #0b0c10;
+        --fg-muted: rgba(11, 12, 16, 0.78);
+        --surface-btn: rgba(11, 12, 16, 0.12);
+        --surface-btn-hover: rgba(11, 12, 16, 0.22);
+      }
+
+      #play-screen[data-theme="2"] {
+        --bg-solid: #009fe3;
+        --fg-solid: #ffffff;
+        --fg-muted: rgba(255, 255, 255, 0.84);
+        --surface-btn: rgba(0, 0, 0, 0.2);
+        --surface-btn-hover: rgba(0, 0, 0, 0.32);
+      }
+
+      #play-screen.can-buzz {
+        cursor: pointer;
+      }
+
+      #play-screen.can-buzz::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 8px rgba(255, 255, 255, 0.55);
+        animation: readyPulse 1.3s ease-in-out infinite;
+      }
+
+      #play-screen[data-theme="1"].can-buzz::after {
+        box-shadow: inset 0 0 0 8px rgba(11, 12, 16, 0.45);
+      }
+
+      @keyframes readyPulse {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      #play-screen.is-buzzed::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 14px var(--fg-solid);
+        animation: buzzFlash 0.45s ease-out;
+      }
+
+      @keyframes buzzFlash {
+        0% {
+          background-color: rgba(255, 255, 255, 0.55);
+        }
+        100% {
+          background-color: transparent;
+        }
+      }
+
+      .play-top {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        z-index: 2;
+      }
+
+      .player-identity {
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(1.1rem, 2.4vw, 1.65rem);
+        font-weight: 700;
+        color: var(--fg-solid);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .change-color-btn {
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 1.5px solid var(--fg-muted);
+        background-color: var(--surface-btn);
+        color: var(--fg-solid);
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 140ms ease, transform 120ms ease;
+      }
+
+      .change-color-btn:hover {
+        background-color: var(--surface-btn-hover);
+      }
+
+      .change-color-btn:active {
+        transform: scale(0.96);
+      }
+
+      .score-center {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: clamp(8px, 1.8vh, 20px);
+        width: 100%;
+        pointer-events: none;
+      }
+
+      .score-round {
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(6rem, 25vw, 16rem);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        color: var(--fg-solid);
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #play-screen.tap-feedback .score-round {
+        transform: scale(0.95);
+      }
+
+      .score-sub {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: clamp(1.1rem, 2.4vw, 1.75rem);
+        font-weight: 700;
+        color: var(--fg-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .buzzer-cue {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 52px;
+        font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(1.15rem, 2.5vw, 1.75rem);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--fg-solid);
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .buzzer-cue.locked {
+        color: var(--fg-muted);
+        font-weight: 600;
+      }
+
+      .cue-icon {
+        width: clamp(22px, 2.6vw, 30px);
+        height: clamp(22px, 2.6vw, 30px);
+        flex-shrink: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #play-screen.can-buzz::after,
+        #play-screen.is-buzzed::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ===================== SCREEN 1: CHỌN MÀU & THAM GIA ===================== -->
+    <main id="join-screen" class="screen" aria-label="Chọn màu người chơi">
+      <div class="join-shell">
+        <header class="join-header">
+          <h1 class="join-title">Chọn màu thí sinh</h1>
+          <p class="join-subtitle">Chọn vị trí màu của bạn rồi bấm Tham gia để kết nối với bảng điều khiển</p>
+        </header>
+
+        <div class="color-grid" role="radiogroup" aria-label="Màu thí sinh">
+          <button type="button" class="color-option" data-color="0" aria-checked="false" role="radio">
+            <span class="color-name">Đỏ</span>
+            <span class="color-meta" id="join-meta-0">Player 1 · 0 điểm</span>
+          </button>
+
+          <button type="button" class="color-option" data-color="1" aria-checked="false" role="radio">
+            <span class="color-name">Vàng</span>
+            <span class="color-meta" id="join-meta-1">Player 2 · 0 điểm</span>
+          </button>
+
+          <button type="button" class="color-option" data-color="2" aria-checked="false" role="radio">
+            <span class="color-name">Xanh</span>
+            <span class="color-meta" id="join-meta-2">Player 3 · 0 điểm</span>
+          </button>
+        </div>
+
+        <div class="join-footer">
+          <input
+            type="text"
+            id="room-code-input"
+            class="room-code-input"
+            maxlength="16"
+            placeholder="Mã phòng"
+            autocomplete="off"
+            aria-label="Mã phòng kết nối"
+          />
+          <input
+            type="text"
+            id="player-name-input"
+            class="name-input"
+            maxlength="20"
+            placeholder="Nhập tên của bạn (không bắt buộc)"
+            aria-label="Tên người chơi"
+          />
+          <button type="button" id="btn-join" class="join-btn" disabled>Tham gia</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== SCREEN 2: MÀN HÌNH 1 MÀU + ĐIỂM + BẤM CHUÔNG ===================== -->
+    <section id="play-screen" class="screen hidden" data-theme="0" aria-label="Màn hình người chơi">
+      <div class="play-top">
+        <div class="player-identity" id="play-identity">Player 1 · Đỏ</div>
+        <button type="button" id="btn-change-color" class="change-color-btn">Đổi màu</button>
+      </div>
+
+      <div class="score-center">
+        <div class="score-round" id="play-round-score">0</div>
+        <div class="score-sub">
+          <span>Điểm vòng</span>
+          <span aria-hidden="true">·</span>
+          <span id="play-total-score">Điểm tổng: 0</span>
+        </div>
+      </div>
+
+      <div class="buzzer-cue locked" id="buzzer-cue" aria-live="polite">
+        <svg class="cue-icon" id="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        </svg>
+        <svg class="cue-icon" id="icon-bell" style="display: none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span id="buzzer-cue-text">Chuông đang khóa</span>
+      </div>
+    </section>
+
+    <script src="sync.js"></script>
+    <script>
+      (function () {
+        const COLOR_LABELS = ["Đỏ", "Vàng", "Xanh"];
+
+        const state = {
+          roomCode: window.GameSync ? window.GameSync.getInitialRoomCode(false) : "",
+          selectedColor: null,
+          joinedColor: null,
+          customName: "",
+          buzzerOpen: false,
+          buzzedPlayer: null,
+          dnttTimer: null,
+          players: [
+            { name: "Player 1", round: 0, total: 0 },
+            { name: "Player 2", round: 0, total: 0 },
+            { name: "Player 3", round: 0, total: 0 },
+          ],
+        };
+
+        // ===================== MULTI-DEVICE REAL-TIME SYNC =====================
+        let syncClient = null;
+
+        function sendSync(payload) {
+          if (!syncClient) return;
+          syncClient.send("player", payload);
+        }
+
+        function handleIncoming(msg) {
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.type === "PLAYER_STATE") {
+            state.buzzerOpen = msg.buzzerOpen === true;
+            state.buzzedPlayer = typeof msg.buzzedPlayer === "number" ? msg.buzzedPlayer : null;
+            if ("dnttTimer" in msg) {
+              state.dnttTimer = msg.dnttTimer || null;
+            }
+            if (Array.isArray(msg.players)) {
+              msg.players.forEach(function (p, idx) {
+                if (!state.players[idx] || !p) return;
+                state.players[idx].round = Number(p.round) || 0;
+                state.players[idx].total = Number(p.total) || 0;
+                if (typeof p.name === "string" && p.name.trim()) {
+                  state.players[idx].name = p.name.trim();
+                }
+              });
+            }
+            renderAll();
+          }
+        }
+
+        let wasHostConnected = false;
+        if (window.GameSync) {
+          syncClient = window.GameSync.createClient({
+            role: "player",
+            roomCode: state.roomCode,
+            onMessage: handleIncoming,
+            onStatusChange: function (st) {
+              const nowConnected = !!(st && st.hostConnected);
+              if (nowConnected && !wasHostConnected && state.joinedColor !== null) {
+                sendSync({
+                  type: "PLAYER_JOIN",
+                  playerIndex: state.joinedColor,
+                  name: state.customName,
+                });
+              }
+              wasHostConnected = nowConnected;
+            },
+          });
+        }
+
+        // ===================== AUDIO FEEDBACK ON BUZZ =====================
+        function playLocalBuzzSfx() {
+          try {
+            const audio = new Audio("Sounds/ding.mp3");
+            audio.volume = 0.7;
+            audio.play().catch(function () {});
+          } catch (_) {}
+        }
+
+        // ===================== DOM REFERENCES =====================
+        const joinScreen = document.getElementById("join-screen");
+        const playScreen = document.getElementById("play-screen");
+        const colorBtns = Array.from(document.querySelectorAll(".color-option"));
+        const roomCodeInput = document.getElementById("room-code-input");
+        const nameInput = document.getElementById("player-name-input");
+        const btnJoin = document.getElementById("btn-join");
+        const btnChangeColor = document.getElementById("btn-change-color");
+
+        if (roomCodeInput && state.roomCode) {
+          roomCodeInput.value = state.roomCode;
+        }
+
+        const playIdentityEl = document.getElementById("play-identity");
+        const playRoundScoreEl = document.getElementById("play-round-score");
+        const playTotalScoreEl = document.getElementById("play-total-score");
+        const buzzerCueEl = document.getElementById("buzzer-cue");
+        const buzzerCueTextEl = document.getElementById("buzzer-cue-text");
+        const iconLock = document.getElementById("icon-lock");
+        const iconBell = document.getElementById("icon-bell");
+
+        function getTypedRoomCode() {
+          if (!roomCodeInput || !window.GameSync) return state.roomCode;
+          return window.GameSync.sanitizeRoomCode(roomCodeInput.value);
+        }
+
+        function renderJoinCards() {
+          for (let i = 0; i < 3; i++) {
+            const p = state.players[i];
+            const metaEl = document.getElementById("join-meta-" + i);
+            if (metaEl) {
+              const displayName = p.name && p.name !== "XXX" ? p.name : "Player " + (i + 1);
+              metaEl.textContent = displayName + " · " + p.round + " điểm";
+            }
+          }
+          colorBtns.forEach(function (btn) {
+            const idx = parseInt(btn.getAttribute("data-color"), 10);
+            const isSelected = state.selectedColor === idx;
+            btn.classList.toggle("selected", isSelected);
+            btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+          });
+          btnJoin.disabled = state.selectedColor === null || !getTypedRoomCode();
+        }
+
+        function renderPlayScreen() {
+          if (state.joinedColor === null) return;
+          const idx = state.joinedColor;
+          const p = state.players[idx];
+          const displayName =
+            state.customName ||
+            (p.name && p.name !== "XXX" ? p.name : "Player " + (idx + 1));
+
+          playScreen.setAttribute("data-theme", String(idx));
+          let identityText = displayName + " · " + COLOR_LABELS[idx];
+          if (state.dnttTimer && state.dnttTimer.visible) {
+            const sec = Math.max(0, Number(state.dnttTimer.seconds) || 0);
+            const num = Number(state.dnttTimer.puzzleNum) || 1;
+            const total = Number(state.dnttTimer.totalPuzzles) || 8;
+            identityText += " · Đề " + num + "/" + total + " · " + (sec <= 0 ? "Hết giờ" : sec + "s");
+          }
+          playIdentityEl.textContent = identityText;
+          playRoundScoreEl.textContent = String(p.round);
+          playTotalScoreEl.textContent = "Điểm tổng: " + p.total;
+
+          const isMyBuzz = state.buzzedPlayer === idx;
+          const isOtherBuzz = state.buzzedPlayer !== null && state.buzzedPlayer !== idx;
+          const canBuzzNow = state.buzzerOpen && state.buzzedPlayer === null;
+
+          playScreen.classList.toggle("can-buzz", canBuzzNow);
+          playScreen.classList.toggle("is-buzzed", isMyBuzz);
+
+          if (isMyBuzz) {
+            buzzerCueEl.classList.remove("locked");
+            iconLock.style.display = "none";
+            iconBell.style.display = "block";
+            buzzerCueTextEl.textContent = "ĐÃ BẤM CHUÔNG!";
+          } else if (isOtherBuzz) {
+            const otherIdx = state.buzzedPlayer;
+            const otherP = state.players[otherIdx];
+            const otherLabel =
+              otherP && otherP.name && otherP.name !== "XXX"
+                ? otherP.name
+                : "Player " + (otherIdx + 1) + " (" + COLOR_LABELS[otherIdx] + ")";
+            buzzerCueEl.classList.add("locked");
+            iconLock.style.display = "block";
+            iconBell.style.display = "none";
+            buzzerCueTextEl.textContent = otherLabel + " đã bấm chuông";
+          } else if (canBuzzNow) {
+            buzzerCueEl.classList.remove("locked");
+            iconLock.style.display = "none";
+            iconBell.style.display = "block";
+            buzzerCueTextEl.textContent = "Chạm màn hình để bấm chuông";
+          } else {
+            buzzerCueEl.classList.add("locked");
+            iconLock.style.display = "block";
+            iconBell.style.display = "none";
+            buzzerCueTextEl.textContent = "Chuông đang khóa";
+          }
+        }
+
+        function renderAll() {
+          renderJoinCards();
+          renderPlayScreen();
+        }
+
+        // ===================== JOIN / CHANGE COLOR HANDLERS =====================
+        colorBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.selectedColor = parseInt(btn.getAttribute("data-color"), 10);
+            renderJoinCards();
+          });
+        });
+
+        if (roomCodeInput) {
+          roomCodeInput.addEventListener("input", function () {
+            renderJoinCards();
+          });
+          roomCodeInput.addEventListener("change", function () {
+            const nextCode = getTypedRoomCode();
+            if (nextCode && nextCode !== state.roomCode) {
+              state.roomCode = nextCode;
+              roomCodeInput.value = nextCode;
+              if (syncClient) {
+                syncClient.setRoomCode(nextCode);
+                sendSync({ type: "PLAYER_HELLO" });
+              }
+            }
+            renderJoinCards();
+          });
+        }
+
+        function joinGame(colorIndex) {
+          const roomCode = getTypedRoomCode();
+          if (!roomCode) return;
+
+          if (roomCode !== state.roomCode) {
+            state.roomCode = roomCode;
+            if (roomCodeInput) roomCodeInput.value = roomCode;
+            if (syncClient) {
+              syncClient.setRoomCode(roomCode);
+            }
+          }
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.set("room", roomCode);
+            window.history.replaceState(null, "", u.toString());
+          } catch (_) {}
+
+          state.selectedColor = colorIndex;
+          state.joinedColor = colorIndex;
+          state.customName = nameInput.value.trim();
+
+          joinScreen.classList.add("hidden");
+          playScreen.classList.remove("hidden");
+          renderPlayScreen();
+
+          sendSync({
+            type: "PLAYER_JOIN",
+            playerIndex: colorIndex,
+            name: state.customName,
+          });
+        }
+
+        btnJoin.addEventListener("click", function () {
+          if (state.selectedColor === null) return;
+          joinGame(state.selectedColor);
+        });
+
+        btnChangeColor.addEventListener("pointerdown", function (ev) {
+          ev.stopPropagation();
+        });
+
+        btnChangeColor.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          state.joinedColor = null;
+          playScreen.classList.add("hidden");
+          joinScreen.classList.remove("hidden");
+          renderJoinCards();
+        });
+
+        // ===================== BUZZER TRIGGER (TAP / CLICK ANYWHERE) =====================
+        function triggerBuzz() {
+          if (state.joinedColor === null) return;
+          if (!state.buzzerOpen || state.buzzedPlayer !== null) return;
+
+          // Phản hồi tức thì trên màn hình người chơi
+          state.buzzedPlayer = state.joinedColor;
+          playScreen.classList.add("tap-feedback");
+          setTimeout(function () {
+            playScreen.classList.remove("tap-feedback");
+          }, 160);
+          playLocalBuzzSfx();
+          renderPlayScreen();
+
+          sendSync({
+            type: "PLAYER_BUZZ",
+            playerIndex: state.joinedColor,
+            name: state.customName || state.players[state.joinedColor].name,
+            timestamp: Date.now(),
+          });
+        }
+
+        playScreen.addEventListener("pointerdown", function (ev) {
+          if (ev.target && ev.target.closest("#btn-change-color")) return;
+          triggerBuzz();
+        });
+
+        document.addEventListener("keydown", function (ev) {
+          if (state.joinedColor === null) return;
+          if (ev.code === "Space" || ev.code === "Enter") {
+            ev.preventDefault();
+            triggerBuzz();
+          }
+        });
+
+        // Hỗ trợ chọn sẵn màu qua query ?color=red|yellow|blue hoặc 1|2|3
+        const params = new URLSearchParams(window.location.search);
+        const colorParam = (params.get("color") || "").toLowerCase();
+        if (colorParam === "red" || colorParam === "do" || colorParam === "1") {
+          state.selectedColor = 0;
+        } else if (colorParam === "yellow" || colorParam === "vang" || colorParam === "2") {
+          state.selectedColor = 1;
+        } else if (colorParam === "blue" || colorParam === "xanh" || colorParam === "3") {
+          state.selectedColor = 2;
+        }
+
+        renderAll();
+        // Yêu cầu đồng bộ trạng thái & điểm hiện tại từ controller ngay khi mở trang
+        sendSync({ type: "PLAYER_HELLO" });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fortune Stage Studio</title>
+    <meta
+      name="description"
+      content="Interactive Wheel of Fortune game show board, spinning prize wheel, custom puzzle host, and broadcast soundboard powered by local studio assets."
+    />
+    <meta property="og:title" content="Fortune Stage Studio" />
+    <meta
+      property="og:description"
+      content="Interactive Wheel of Fortune game show board, spinning prize wheel, custom puzzle host, and broadcast soundboard powered by local studio assets."
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+
+      iframe {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe id="controller-frame" src="controller.html" title="Controller"></iframe>
+    <script>
+      (function () {
+        if (window.location.search) {
+          var frame = document.getElementById("controller-frame");
+          if (frame) frame.src = "controller.html" + window.location.search;
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Fortune Stage Studio",
+  "description": "Interactive Wheel of Fortune game show board, spinning prize wheel, custom puzzle host, and broadcast soundboard powered by local studio assets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

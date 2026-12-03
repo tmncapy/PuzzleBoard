@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Controller</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        color: #ffffff;
+        font-family: "Century Gothic", "Segoe UI", Arial, Helvetica, sans-serif;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Khung 16:9 chuẩn theo thiết kế gốc 2400 x 1350 */
+      .canvas {
+        position: relative;
+        width: min(100vw, calc(100vh * 16 / 9));
+        height: min(100vh, calc(100vw * 9 / 16));
+        background-color: #000000;
+        container-type: size;
+        user-select: none;
+        overflow: hidden;
+      }
+
+      .el {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      button.btn {
+        background-color: #000000;
+        color: #ffffff;
+        font-family: inherit;
+        font-weight: 700;
+        border-style: solid;
+        border-width: max(1px, 0.11cqw);
+        cursor: pointer;
+        transition: filter 120ms ease, background-color 120ms ease;
+        line-height: 1.15;
+        padding: 0;
+      }
+
+      button.btn:hover {
+        filter: brightness(1.22);
+      }
+
+      button.btn:active {
+        filter: brightness(0.9);
+      }
+
+      /* ===================== TOP 4 TABS (2400 x 1350) ===================== */
+      .top-tab {
+        top: 2.37037%;
+        height: 5.77778%;
+        font-size: 1.18cqw;
+        border-color: #ffffff;
+      }
+
+      #tab-about {
+        left: 0.79167%;
+        width: 14.58333%;
+      }
+
+      #tab-room {
+        left: 15.66667%;
+        width: 14.58333%;
+      }
+
+      #tab-control {
+        left: 30.54167%;
+        width: 14.625%;
+      }
+
+      #tab-xemde {
+        left: 45.45833%;
+        width: 14.58333%;
+      }
+
+      #tab-about.active,
+      #tab-room.active,
+      #tab-control.active {
+        background-color: #215f9a;
+      }
+
+      #tab-xemde.active {
+        background-color: #3aa0de;
+      }
+
+      /* ===================== VIEW CONTAINERS ===================== */
+      .view-panel {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .view-panel > * {
+        pointer-events: auto;
+      }
+
+      .view-panel.hidden {
+        display: none;
+      }
+
+      /* ===================== BẢNG ĐIỀU KHIỂN: SCORE LABELS & HIỆN ===================== */
+      #btn-diem-vong {
+        left: 2.45833%;
+        top: 12.37037%;
+        width: 7.66667%;
+        height: 5.7037%;
+        border-color: #ffffff;
+        font-size: 1.08cqw;
+      }
+
+      #btn-diem-tong {
+        left: 2.45833%;
+        top: 19.55556%;
+        width: 7.66667%;
+        height: 4.14815%;
+        border-color: #ffffff;
+        font-size: 1.08cqw;
+      }
+
+      #btn-hien-vong {
+        left: 60.08333%;
+        top: 12.37037%;
+        width: 5.5%;
+        height: 5.7037%;
+        border-color: #ffffff;
+        font-size: 1.08cqw;
+      }
+
+      #btn-hien-tong {
+        left: 60.875%;
+        top: 19.55556%;
+        width: 3.91667%;
+        height: 4.14815%;
+        border-color: #ffffff;
+        font-size: 1.02cqw;
+      }
+
+      .btn-hien-active {
+        background-color: #215f9a !important;
+      }
+
+      /* ===================== 3 PLAYER SCOREBOARDS ===================== */
+      .player-card {
+        position: absolute;
+        top: 8.96296%;
+        width: 14.625%;
+        height: 14.96296%;
+        cursor: pointer;
+      }
+
+      #player-card-0 {
+        left: 11.375%;
+        --p-color: #ff0000;
+      }
+
+      #player-card-1 {
+        left: 28.04167%;
+        --p-color: #ffff00;
+      }
+
+      #player-card-2 {
+        left: 44.70833%;
+        --p-color: #00b0f0;
+      }
+
+      .player-card.selected .player-round {
+        box-shadow: inset 0 0 0 max(2px, 0.14cqw) var(--p-color);
+      }
+
+      @keyframes cardBuzzPulse {
+        0%,
+        100% {
+          box-shadow: inset 0 0 0 max(4px, 0.3cqw) var(--p-color), 0 0 1.4cqw var(--p-color);
+        }
+        50% {
+          box-shadow: inset 0 0 0 max(6px, 0.45cqw) #ffffff, 0 0 2.2cqw var(--p-color);
+        }
+      }
+
+      .player-card.buzzed .player-head {
+        background-color: var(--p-color);
+        color: #ffffff;
+      }
+
+      #player-card-1.buzzed .player-head {
+        color: #000000;
+      }
+
+      .player-card.buzzed .player-round {
+        animation: cardBuzzPulse 0.7s ease-in-out infinite;
+      }
+
+      .player-head {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 15.3465%;
+        border: max(1px, 0.11cqw) solid var(--p-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.92cqw;
+        font-weight: 700;
+        color: #ffffff;
+        background-color: #000000;
+      }
+
+      .player-round {
+        position: absolute;
+        left: 0;
+        top: 13.8614%;
+        width: 100%;
+        height: 58.9109%;
+        border: max(1px, 0.11cqw) solid var(--p-color);
+        background-color: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .player-tag {
+        position: absolute;
+        left: 3.5%;
+        top: 5%;
+        font-size: 0.92cqw;
+        font-weight: 700;
+        color: #ffffff;
+        background: transparent;
+        border: none;
+        width: 45%;
+        outline: none;
+        font-family: inherit;
+      }
+
+      .player-round-val {
+        font-size: 2.15cqw;
+        font-weight: 800;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .player-total {
+        position: absolute;
+        left: 0;
+        top: 71.2871%;
+        width: 100%;
+        height: 28.7129%;
+        border: max(1px, 0.11cqw) solid var(--p-color);
+        background-color: #000000;
+        text-align: center;
+        font-size: 0.92cqw;
+        font-weight: 700;
+        color: #ffffff;
+        font-family: inherit;
+        font-variant-numeric: tabular-nums;
+        outline: none;
+        padding: 0 0.4cqw;
+        cursor: text;
+        -moz-appearance: textfield;
+      }
+
+      .player-total::-webkit-outer-spin-button,
+      .player-total::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .player-total:focus {
+        background-color: #161b24;
+        box-shadow: inset 0 0 0 max(1px, 0.1cqw) #ffffff;
+      }
+
+      /* ===================== 60-BOX CROSSWORD GRID (CONTROL) ===================== */
+      .board-cell {
+        position: absolute;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.35cqw;
+        font-weight: 800;
+        color: #ffffff;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+
+      .board-cell:hover {
+        background-color: #161616;
+      }
+
+      .board-cell.has-letter {
+        background-color: #111827;
+        color: #9ca3af;
+      }
+
+      .board-cell.highlighted {
+        background-color: #0000ff;
+        color: #ffffff;
+      }
+
+      .board-cell.opened {
+        background-color: #ffffff;
+        color: #000000;
+      }
+
+      /* ===================== BOTTOM CONTROLS (DIRECT CANVAS COORDS) ===================== */
+      .bottom-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .bottom-layer > * {
+        pointer-events: auto;
+      }
+
+      .bottom-layer.hidden {
+        display: none;
+      }
+
+      /* --- Mode 1: Đoán nhanh (Ảnh 2) --- */
+      .m1-btn {
+        top: 71.7037%;
+        width: 11.54167%;
+        height: 5.7037%;
+        font-size: 1.16cqw;
+      }
+
+      #m1-show {
+        left: 5.54167%;
+        background-color: #80350e;
+        border-color: #ffffff;
+      }
+
+      #m1-start {
+        left: 17.66667%;
+        background-color: #002060;
+        border-color: #ffffff;
+      }
+
+      #m1-correct {
+        left: 29.79167%;
+        background-color: #002060;
+        border-color: #ffffff;
+      }
+
+      #m1-wrong {
+        left: 41.91667%;
+        background-color: #002060;
+        border-color: #ffffff;
+      }
+
+      #m1-next {
+        left: 54.04167%;
+        background-color: #000000;
+        border-color: #ffc000;
+        color: #ffc000;
+      }
+
+      #m1-hint {
+        left: 5.54167%;
+        top: 78.81481%;
+        width: 14.58333%;
+        height: 5.7037%;
+        background-color: #3aa0de;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.16cqw;
+      }
+
+      #m1-pause {
+        left: 20.70833%;
+        top: 78.81481%;
+        width: 11.54167%;
+        height: 5.7037%;
+        background-color: #c00000;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.16cqw;
+      }
+
+      #m1-resume {
+        left: 32.83333%;
+        top: 78.81481%;
+        width: 11.54167%;
+        height: 5.7037%;
+        background-color: #00b050;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.16cqw;
+      }
+
+      #m1-dntt-status {
+        left: 44.95833%;
+        top: 78.81481%;
+        width: 20.625%;
+        height: 5.7037%;
+        background-color: #0d0d0d;
+        border: max(1px, 0.11cqw) solid #ffc000;
+        color: #ffc000;
+        font-size: 1.18cqw;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        gap: 0.6cqw;
+      }
+
+      #m1-dntt-status.hidden {
+        display: none;
+      }
+
+      #m1-dntt-status.urgent {
+        border-color: #ff2a2a;
+        color: #ff4d4d;
+        background-color: #240808;
+      }
+
+      /* --- Mode 2: Vòng chính (Ảnh 3) --- */
+      .m2-btn {
+        top: 71.7037%;
+        width: 14.58333%;
+        height: 5.7037%;
+        font-size: 1.16cqw;
+      }
+
+      #m2-show {
+        left: 4.875%;
+        width: 14.625%;
+        background-color: #80350e;
+        border-color: #ffffff;
+      }
+
+      #m2-hint {
+        left: 21.58333%;
+        background-color: #3aa0de;
+        border-color: #ffffff;
+      }
+
+      #m2-highlight {
+        left: 38.29167%;
+        background-color: #002060;
+        border-color: #ffffff;
+      }
+
+      #m2-open {
+        left: 55.70833%;
+        background-color: #ffffff;
+        border-color: #ffffff;
+        color: #000000;
+      }
+
+      #alpha-table {
+        position: absolute;
+        left: 8.70833%;
+        top: 78.22222%;
+        width: 53.20833%;
+        height: 12.88889%;
+        display: grid;
+        grid-template-columns: repeat(15, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        border-top: max(1px, 0.11cqw) solid #ffc000;
+        border-left: max(1px, 0.11cqw) solid #ffc000;
+      }
+
+      .alpha-cell {
+        background-color: #000000;
+        color: #ffffff;
+        border: none;
+        border-right: max(1px, 0.11cqw) solid #ffc000;
+        border-bottom: max(1px, 0.11cqw) solid #ffc000;
+        font-family: inherit;
+        font-size: 1.02cqw;
+        font-weight: 500;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        line-height: 1.1;
+        transition: background-color 120ms ease;
+      }
+
+      .alpha-cell:hover:not(.is-sum) {
+        background-color: #1f1a06;
+      }
+
+      .alpha-cell.selected {
+        background-color: #002060;
+        color: #ffc000;
+      }
+
+      .alpha-cell.used {
+        color: #6b7280;
+        background-color: #0d0d0d;
+      }
+
+      .alpha-cell.is-sum {
+        cursor: default;
+        font-weight: 600;
+      }
+
+      .alpha-count {
+        font-size: 0.78cqw;
+        color: #ffc000;
+        font-weight: 700;
+        margin-top: 0.1cqw;
+      }
+
+      #btn-chon-vong {
+        left: 0.79167%;
+        top: 91.7037%;
+        width: 16.91667%;
+        height: 5.7037%;
+        background-color: #000000;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.12cqw;
+        padding: 0 1cqw;
+      }
+
+      #btn-chon-vong .caret {
+        position: absolute;
+        right: 7%;
+        font-size: 1cqw;
+        font-weight: 700;
+      }
+
+      #round-picker-menu {
+        position: absolute;
+        left: 0.79167%;
+        bottom: 8.6%;
+        width: 16.91667%;
+        max-height: 62%;
+        overflow-y: auto;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #round-picker-menu.hidden {
+        display: none;
+      }
+
+      .round-picker-item {
+        background-color: #000000;
+        color: #ffffff;
+        border: none;
+        border-bottom: max(1px, 0.08cqw) solid #333333;
+        padding: 0.65cqw 0.8cqw;
+        text-align: left;
+        font-family: inherit;
+        font-size: 0.96cqw;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .round-picker-item:hover {
+        background-color: #1f2937;
+      }
+
+      .round-picker-item.active {
+        background-color: #215f9a;
+      }
+
+      #m2-reveal-all {
+        left: 19.33333%;
+        top: 91.92593%;
+        width: 31.95833%;
+        height: 5.7037%;
+        background-color: #00b050;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.18cqw;
+      }
+
+      /* ===================== RIGHT COLUMN: WHEEL SCORE ===================== */
+      #final-spin-toggle {
+        left: 72.91667%;
+        top: 4.6%;
+        height: 2.6%;
+        background: transparent;
+        border: none;
+        display: flex;
+        align-items: center;
+        gap: 0.55cqw;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1.1cqw;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .radio-ring {
+        width: 1cqw;
+        height: 1cqw;
+        border-radius: 50%;
+        border: max(1.5px, 0.12cqw) solid #00b050;
+        display: inline-block;
+        flex-shrink: 0;
+        background-color: transparent;
+      }
+
+      #final-spin-toggle.active .radio-ring {
+        background-color: #00b050;
+      }
+
+      #lbl-diem-vq {
+        left: 72.2%;
+        top: 9.33333%;
+        width: 8.6%;
+        height: 5.7037%;
+        justify-content: flex-start;
+        font-size: 1.08cqw;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .score-input {
+        position: absolute;
+        top: 9.33333%;
+        height: 5.7037%;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1.15cqw;
+        font-weight: 500;
+        text-align: center;
+        outline: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .score-input:focus {
+        border-color: #ffc000;
+      }
+
+      #inp-spin-val {
+        left: 80.95833%;
+        width: 5.125%;
+      }
+
+      #lbl-times-x {
+        left: 86.1%;
+        top: 9.33333%;
+        width: 1.2%;
+        height: 5.7037%;
+        font-size: 1.05cqw;
+        color: #ffffff;
+      }
+
+      #inp-spin-mul {
+        left: 87.33333%;
+        width: 5.41667%;
+      }
+
+      #btn-add-score {
+        left: 93.79167%;
+        top: 9.33333%;
+        width: 5.45833%;
+        height: 5.7037%;
+        border-color: #d86ecc;
+        color: #a6a6a6;
+        font-size: 1.02cqw;
+        font-weight: 500;
+      }
+
+      #btn-add-score:hover {
+        color: #ffffff;
+      }
+
+      .pink-btn {
+        top: 16.14815%;
+        height: 5.7037%;
+        border-color: #d86ecc;
+        color: #ffffff;
+        font-size: 1.08cqw;
+      }
+
+      #btn-double-score {
+        left: 72.375%;
+        width: 8.83333%;
+      }
+
+      #btn-half-score {
+        left: 81.375%;
+        width: 8.83333%;
+      }
+
+      #btn-lose-score {
+        left: 90.375%;
+        width: 8.875%;
+      }
+
+      /* ===================== RIGHT COLUMN: SOUNDBOARD ===================== */
+      #lbl-soundboard {
+        left: 72.91667%;
+        top: 23.9%;
+        font-size: 1.15cqw;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: 0.02em;
+      }
+
+      .sb-section-lbl {
+        position: absolute;
+        left: 75.1%;
+        font-size: 1.04cqw;
+        font-style: italic;
+        font-weight: 400;
+        color: #ffffff;
+      }
+
+      #lbl-chuong-trinh {
+        top: 26.95%;
+      }
+
+      #lbl-o-vong-quay {
+        top: 43.8%;
+      }
+
+      #lbl-nhac-quay-non {
+        top: 67.55%;
+      }
+
+      #lbl-nhac-nen {
+        top: 77.5%;
+      }
+
+      #btn-stop-music {
+        left: 83.25%;
+        top: 22.74074%;
+        width: 16.16667%;
+        height: 6.2963%;
+        background-color: #000000;
+        border: max(3px, 0.38cqw) solid #c00000;
+        color: #ffffff;
+        font-size: 1.15cqw;
+        font-weight: 700;
+      }
+
+      .sb-btn {
+        border-color: #00b050;
+        font-size: 1.02cqw;
+      }
+
+      .sb-btn.playing {
+        background-color: #005828;
+      }
+
+      /* Chương trình 4x2 */
+      .sb-ct-r1 {
+        top: 30.66667%;
+        height: 5.7037%;
+      }
+
+      .sb-ct-r2 {
+        top: 36.74074%;
+        height: 5.7037%;
+      }
+
+      .sb-ct-c1 {
+        left: 72.375%;
+        width: 6.58333%;
+      }
+
+      .sb-ct-c2 {
+        left: 79.04167%;
+        width: 6.625%;
+      }
+
+      .sb-ct-c3 {
+        left: 85.75%;
+        width: 6.625%;
+      }
+
+      .sb-ct-c4 {
+        left: 92.625%;
+        width: 6.625%;
+      }
+
+      /* Ô vòng quay 3x3 */
+      .sb-wq-r1 {
+        top: 47.40741%;
+        height: 5.7037%;
+      }
+
+      .sb-wq-r2 {
+        top: 54.07407%;
+        height: 5.77778%;
+      }
+
+      .sb-wq-r3 {
+        top: 60.22222%;
+        height: 5.7037%;
+      }
+
+      .sb-wq-c1 {
+        left: 72.375%;
+        width: 8.83333%;
+      }
+
+      .sb-wq-c2 {
+        left: 81.375%;
+        width: 8.83333%;
+      }
+
+      .sb-wq-c3 {
+        left: 90.375%;
+        width: 8.875%;
+      }
+
+      /* Nhạc quay nón & Nhạc nền (6 cột nối nhau) */
+      .sb-strip {
+        position: absolute;
+        left: 72.375%;
+        width: 26.875%;
+        height: 5.7037%;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        border-top: max(1px, 0.11cqw) solid #00b050;
+        border-left: max(1px, 0.11cqw) solid #00b050;
+      }
+
+      #strip-wheel {
+        top: 71.11111%;
+      }
+
+      #strip-bed-1 {
+        top: 81.25926%;
+      }
+
+      #strip-bed-2 {
+        top: 87.85185%;
+      }
+
+      .sb-strip button {
+        background-color: #000000;
+        color: #ffffff;
+        border: none;
+        border-right: max(1px, 0.11cqw) solid #00b050;
+        border-bottom: max(1px, 0.11cqw) solid #00b050;
+        font-family: inherit;
+        font-size: 0.98cqw;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.1;
+        padding: 0 0.15cqw;
+        transition: background-color 120ms ease;
+      }
+
+      .sb-strip button:hover {
+        background-color: #092415;
+      }
+
+      .sb-strip button.playing {
+        background-color: #005828;
+      }
+
+      /* ===================== XEM ĐỀ VIEW (Ảnh 1 - 2400 x 1350) ===================== */
+      .xemde-round-btn {
+        left: 0.79167%;
+        width: 16.91667%;
+        height: 5.7037%;
+        background-color: #000000;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.05cqw;
+        padding: 0 0.8cqw;
+      }
+
+      .xemde-round-btn.active {
+        background-color: #215f9a;
+      }
+
+      .xemde-round-btn .caret-down {
+        position: absolute;
+        right: 6%;
+        font-size: 0.95cqw;
+        font-weight: 700;
+      }
+
+      #xemde-dntt-dropdown {
+        position: absolute;
+        left: 0.79167%;
+        top: 32.22222%;
+        width: 16.91667%;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #xemde-dntt-dropdown.hidden {
+        display: none;
+      }
+
+      .xemde-sub-item {
+        width: 100%;
+        background-color: #000000;
+        color: #ffffff;
+        border: none;
+        border-bottom: max(1px, 0.08cqw) solid #333333;
+        padding: 0.62cqw 0.9cqw;
+        font-family: inherit;
+        font-size: 0.96cqw;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 120ms ease;
+      }
+
+      .xemde-sub-item:last-child {
+        border-bottom: none;
+      }
+
+      .xemde-sub-item:hover {
+        background-color: #1f2937;
+      }
+
+      .xemde-sub-item.active {
+        background-color: #215f9a;
+      }
+
+      #btn-load-excel {
+        left: 18.33333%;
+        top: 13.40741%;
+        width: 16.91667%;
+        height: 5.7037%;
+        background-color: #00b050;
+        border-color: #ffffff;
+        color: #ffffff;
+        font-size: 1.08cqw;
+      }
+
+      .xemde-cell {
+        position: absolute;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 2.55cqw;
+        font-weight: 800;
+        text-align: center;
+        text-transform: uppercase;
+        outline: none;
+        caret-color: #ffc000;
+      }
+
+      .xemde-cell:focus {
+        background-color: #111827;
+        border-color: #3aa0de;
+      }
+
+      #xemde-goi-y {
+        position: absolute;
+        left: 18.33333%;
+        top: 72.2963%;
+        width: 80.91667%;
+        height: 12.22222%;
+        background-color: #000000;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1.95cqw;
+        font-weight: 700;
+        text-align: center;
+        outline: none;
+        padding: 0 2cqw;
+      }
+
+      #xemde-goi-y::placeholder {
+        color: #ffffff;
+        opacity: 1;
+      }
+
+      /* ===================== PHÒNG CHƠI & ABOUT SUB-VIEWS ===================== */
+      .sub-page {
+        position: absolute;
+        left: 2.5%;
+        top: 11.5%;
+        width: 95%;
+        height: 84%;
+        border: max(1px, 0.11cqw) solid #ffffff;
+        background-color: #050505;
+        padding: 2.2cqw;
+        display: flex;
+        flex-direction: column;
+        gap: 1.4cqw;
+        overflow-y: auto;
+      }
+
+      .sub-page h2 {
+        font-size: 1.6cqw;
+        color: #ffc000;
+      }
+
+      .sub-page p,
+      .sub-page label {
+        font-size: 1.05cqw;
+        color: #e5e7eb;
+        line-height: 1.5;
+      }
+
+      .room-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 2cqw;
+      }
+
+      .room-box {
+        border: max(1px, 0.1cqw) solid #374151;
+        padding: 1.4cqw;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9cqw;
+      }
+
+      .room-input {
+        width: 100%;
+        background-color: #000000;
+        border: max(1px, 0.1cqw) solid #ffffff;
+        color: #ffffff;
+        padding: 0.6cqw 0.8cqw;
+        font-size: 1.05cqw;
+        font-family: inherit;
+      }
+
+      .room-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8cqw;
+      }
+
+      .room-btn {
+        padding: 0.65cqw 1.3cqw;
+        font-size: 1.02cqw;
+        border-color: #00b050;
+      }
+
+      .room-btn.primary {
+        background-color: #215f9a;
+        border-color: #ffffff;
+      }
+
+      .room-code-row {
+        display: flex;
+        align-items: center;
+        gap: 0.7cqw;
+      }
+
+      .room-code-input {
+        width: 11cqw;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-align: center;
+      }
+
+      .room-sync-info {
+        font-size: 0.96cqw;
+        color: #93c5fd;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="canvas" id="app-canvas">
+      <!-- TOP 4 TABS -->
+      <button type="button" id="tab-about" class="el btn top-tab">About</button>
+      <button type="button" id="tab-room" class="el btn top-tab">Phòng chơi</button>
+      <button type="button" id="tab-control" class="el btn top-tab active">Bảng điều khiển</button>
+      <button type="button" id="tab-xemde" class="el btn top-tab">Xem đề</button>
+
+      <!-- ===================== BẢNG ĐIỀU KHIỂN (MAIN VIEW) ===================== -->
+      <div id="view-control" class="view-panel">
+        <!-- Score labels -->
+        <button type="button" id="btn-diem-vong" class="el btn">Điểm vòng</button>
+        <button type="button" id="btn-diem-tong" class="el btn">Điểm tổng</button>
+
+        <!-- 3 Player Scoreboards -->
+        <div id="player-card-0" class="player-card selected" data-player="0">
+          <div class="player-head">Player1</div>
+          <div class="player-round">
+            <input type="text" class="player-tag" value="XXX" aria-label="Tên Player 1" />
+            <span class="player-round-val" id="p0-round">0</span>
+          </div>
+          <input type="number" class="player-total" id="p0-total" value="0" aria-label="Điểm tổng Player 1" />
+        </div>
+
+        <div id="player-card-1" class="player-card" data-player="1">
+          <div class="player-head">Player2</div>
+          <div class="player-round">
+            <input type="text" class="player-tag" value="XXX" aria-label="Tên Player 2" />
+            <span class="player-round-val" id="p1-round">0</span>
+          </div>
+          <input type="number" class="player-total" id="p1-total" value="0" aria-label="Điểm tổng Player 2" />
+        </div>
+
+        <div id="player-card-2" class="player-card" data-player="2">
+          <div class="player-head">Player3</div>
+          <div class="player-round">
+            <input type="text" class="player-tag" value="XXX" aria-label="Tên Player 3" />
+            <span class="player-round-val" id="p2-round">0</span>
+          </div>
+          <input type="number" class="player-total" id="p2-total" value="0" aria-label="Điểm tổng Player 3" />
+        </div>
+
+        <!-- Hiện buttons -->
+        <button type="button" id="btn-hien-vong" class="el btn">Hiện</button>
+        <button type="button" id="btn-hien-tong" class="el btn">Hiện</button>
+
+        <!-- 60-Box Crossword Grid -->
+        <div id="board-grid"></div>
+
+        <!-- BOTTOM MODE 1 (Ảnh 2: Show / Bắt đầu / Đúng / Sai / Chuyển tiếp + Hiện gợi ý) -->
+        <div id="bottom-mode-1" class="bottom-layer hidden">
+          <button type="button" id="m1-show" class="el btn m1-btn">Show</button>
+          <button type="button" id="m1-start" class="el btn m1-btn">Bắt đầu</button>
+          <button type="button" id="m1-correct" class="el btn m1-btn">Đúng</button>
+          <button type="button" id="m1-wrong" class="el btn m1-btn">Sai</button>
+          <button type="button" id="m1-next" class="el btn m1-btn">Chuyển tiếp</button>
+          <button type="button" id="m1-hint" class="el btn">Hiện gợi ý</button>
+          <button type="button" id="m1-pause" class="el btn">Ngừng</button>
+          <button type="button" id="m1-resume" class="el btn">Tiếp</button>
+          <div id="m1-dntt-status" class="el hidden" aria-live="polite">Đề 1/8 · 30.0s</div>
+        </div>
+
+        <!-- BOTTOM MODE 2 (Ảnh 3: Show / Hiện gợi ý / Highlight / Mở chữ cái + Bảng chữ cái + Chọn vòng + Mở toàn bộ ô chữ) -->
+        <div id="bottom-mode-2" class="bottom-layer">
+          <button type="button" id="m2-show" class="el btn m2-btn">Show</button>
+          <button type="button" id="m2-hint" class="el btn m2-btn">Hiện gợi ý</button>
+          <button type="button" id="m2-highlight" class="el btn m2-btn">Highlight</button>
+          <button type="button" id="m2-open" class="el btn m2-btn">Mở chữ cái</button>
+
+          <div id="alpha-table" role="grid" aria-label="Bảng chữ cái"></div>
+
+          <button type="button" id="m2-reveal-all" class="el btn">Mở toàn bộ ô chữ</button>
+        </div>
+
+        <!-- Nút Chọn vòng luôn hiển thị ở cả 2 giao diện -->
+        <button type="button" id="btn-chon-vong" class="el btn">
+          <span id="chon-vong-label">Chọn vòng</span>
+          <span class="caret" aria-hidden="true">^</span>
+        </button>
+        <div id="round-picker-menu" class="hidden" role="listbox" aria-label="Danh sách vòng chơi"></div>
+
+        <!-- RIGHT COLUMN: Vòng quay cuối cùng & Điểm vòng quay -->
+        <button type="button" id="final-spin-toggle" class="el">
+          <span class="radio-ring" aria-hidden="true"></span>
+          <span>Vòng quay cuối cùng</span>
+        </button>
+
+        <div id="lbl-diem-vq" class="el">Điểm vòng quay:</div>
+        <input type="number" id="inp-spin-val" class="score-input" value="0" aria-label="Điểm vòng quay" />
+        <div id="lbl-times-x" class="el">X</div>
+        <input type="number" id="inp-spin-mul" class="score-input" value="0" aria-label="Số lần xuất hiện" />
+        <button type="button" id="btn-add-score" class="el btn">Cộng<br />điểm</button>
+
+        <button type="button" id="btn-double-score" class="el btn pink-btn">Nhân đôi</button>
+        <button type="button" id="btn-half-score" class="el btn pink-btn">Chia đôi</button>
+        <button type="button" id="btn-lose-score" class="el btn pink-btn">Mất điểm</button>
+
+        <!-- RIGHT COLUMN: SOUNDBOARD -->
+        <div id="lbl-soundboard" class="el">SOUNDBOARD</div>
+        <button type="button" id="btn-stop-music" class="el btn">Dừng nhạc</button>
+
+        <!-- Chương trình -->
+        <div id="lbl-chuong-trinh" class="sb-section-lbl">Chương trình</div>
+        <button type="button" class="el btn sb-btn sb-ct-r1 sb-ct-c1" data-sound="Sounds/Bed_Intro.mp3">Intro</button>
+        <button type="button" class="el btn sb-btn sb-ct-r1 sb-ct-c2" data-sound="Sounds/Bed_Host_Entrance.mp3">MC</button>
+        <button type="button" class="el btn sb-btn sb-ct-r1 sb-ct-c3" data-sound="Sounds/Bed_Contestant.mp3">Người<br />mẫu</button>
+        <button type="button" class="el btn sb-btn sb-ct-r1 sb-ct-c4" data-sound="Sounds/Bed_Rule.mp3">Khác</button>
+
+        <button type="button" class="el btn sb-btn sb-ct-r2 sb-ct-c1" data-sound="Sounds/Bed_Gift.mp3">Trao quà</button>
+        <button type="button" class="el btn sb-btn sb-ct-r2 sb-ct-c2" data-sound="Sounds/Intro_Round_1_2_3.mp3">Main<br />theme1</button>
+        <button type="button" class="el btn sb-btn sb-ct-r2 sb-ct-c3" data-sound="Sounds/Intro_Round_4.mp3">Main<br />theme2</button>
+        <button type="button" class="el btn sb-btn sb-ct-r2 sb-ct-c4" data-sound="Sounds/Intro_Round_Special.mp3">Main<br />theme3</button>
+
+        <!-- Ô vòng quay -->
+        <div id="lbl-o-vong-quay" class="sb-section-lbl">Ô vòng quay</div>
+        <button type="button" class="el btn sb-btn sb-wq-r1 sb-wq-c1" data-sound="Sounds/Wedge_Presents.mp3">Phần thưởng</button>
+        <button type="button" class="el btn sb-btn sb-wq-r1 sb-wq-c2" data-sound="Sounds/Wedge_Mystery.mp3">Ô Bí mật</button>
+        <button type="button" class="el btn sb-btn sb-wq-r1 sb-wq-c3" data-sound="Sounds/Wedge_Fortune.mp3">Khí vận</button>
+
+        <button type="button" class="el btn sb-btn sb-wq-r2 sb-wq-c1" data-sound="Sounds/Wedge_Double.mp3">Nhân đôi</button>
+        <button type="button" class="el btn sb-btn sb-wq-r2 sb-wq-c2" data-sound="Sounds/Bed_Fortune_Wedge.mp3">Thêm lượt</button>
+        <button type="button" class="el btn sb-btn sb-wq-r2 sb-wq-c3" data-sound="Sounds/Wedge_Lucky.mp3">May mắn</button>
+
+        <button type="button" class="el btn sb-btn sb-wq-r3 sb-wq-c1" data-sound="Sounds/Wedge_Half.mp3">Chia đôi</button>
+        <button type="button" class="el btn sb-btn sb-wq-r3 sb-wq-c2" data-sound="Sounds/Wedge_LoseATurn.mp3">Mất lượt</button>
+        <button type="button" class="el btn sb-btn sb-wq-r3 sb-wq-c3" data-sound="Sounds/Wedge_Bankrupt.mp3">Mất điểm</button>
+
+        <!-- Nhạc quay nón -->
+        <div id="lbl-nhac-quay-non" class="sb-section-lbl">Nhạc quay nón</div>
+        <div id="strip-wheel" class="sb-strip">
+          <button type="button" data-sound="Sounds/Bed_Wheel_1.mp3">2001</button>
+          <button type="button" data-sound="Sounds/Bed_Wheel_2.mp3">2012</button>
+          <button type="button" data-sound="Sounds/Bed_Wheel_3.mp3">2013</button>
+          <button type="button" data-sound="Sounds/Bed_Wheel_4.mp3">2015</button>
+          <button type="button" data-sound="Sounds/Final_Spin_Wheel.mp3">Final<br />spin</button>
+          <button type="button" data-sound="Sounds/Bonus_Wheel.mp3">Bonus<br />spin</button>
+        </div>
+
+        <!-- Nhạc nền -->
+        <div id="lbl-nhac-nen" class="sb-section-lbl">Nhạc nền</div>
+        <div id="strip-bed-1" class="sb-strip">
+          <button type="button" data-sound="Sounds/Bed_General.mp3">Bed1</button>
+          <button type="button" data-sound="Sounds/Bed_General_2.mp3">Bed2</button>
+          <button type="button" data-sound="Sounds/Bed_Suspense.mp3">Bed3</button>
+          <button type="button" data-sound="Sounds/Bed_Suspense_2.mp3">Bed4</button>
+          <button type="button" data-sound="Sounds/Bed_10s.mp3">Bed5</button>
+          <button type="button" data-sound="Sounds/Bed_30s.mp3">Bed6</button>
+        </div>
+
+        <div id="strip-bed-2" class="sb-strip">
+          <button type="button" data-sound="Sounds/Bed_Toss_Up.mp3">Bed7</button>
+          <button type="button" data-sound="Sounds/Bed_Fortune_Frenzy.mp3">Bed8</button>
+          <button type="button" data-sound="Sounds/Bed_Fortune_Wedge.mp3">Bed9</button>
+          <button type="button" data-sound="Sounds/Bed_Closing.mp3">Bed10</button>
+          <button type="button" data-sound="Sounds/SFX_Clap.mp3">Bed11</button>
+          <button type="button" data-sound="Sounds/SFX_Laugh.mp3">Bed12</button>
+        </div>
+      </div>
+
+      <!-- ===================== XEM ĐỀ VIEW (Ảnh 1) ===================== -->
+      <div id="view-xemde" class="view-panel hidden">
+        <div id="xemde-rounds"></div>
+        <button type="button" id="btn-load-excel" class="el btn">Nạp đề file Excel</button>
+        <input type="file" id="excel-file-input" accept=".xlsm,.xlsx,.xls,.xlsb,.ods,.csv,.tsv,.txt,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display: none" />
+        <div id="xemde-grid"></div>
+        <input type="text" id="xemde-goi-y" placeholder="Gợi ý" aria-label="Gợi ý vòng chơi" />
+      </div>
+
+      <!-- ===================== PHÒNG CHƠI VIEW ===================== -->
+      <div id="view-room" class="view-panel hidden">
+        <div class="sub-page">
+          <h2>Phòng chơi — Thiết lập nhanh & quản lý điểm</h2>
+          <div class="room-grid">
+            <div class="room-box">
+              <label for="room-phrase">Nhập nhanh ô chữ cho vòng đang chọn (tối đa 4 dòng: 14 – 16 – 16 – 14)</label>
+              <textarea id="room-phrase" class="room-input" rows="4" placeholder="VD: CHIẾC NÓN KỲ DIỆU"></textarea>
+              <label for="room-hint">Gợi ý vòng đang chọn</label>
+              <input type="text" id="room-hint" class="room-input" placeholder="Nhập gợi ý..." />
+              <div class="room-actions">
+                <button type="button" id="room-apply-phrase" class="btn room-btn primary">Nạp lên bảng</button>
+                <button type="button" id="room-clear-board" class="btn room-btn">Xóa trắng bảng</button>
+              </div>
+            </div>
+
+            <div class="room-box">
+              <label>Chế độ thanh điều khiển dưới ô chữ</label>
+              <p>Chuyển nhanh giữa Giao diện Đoán nhanh (5 nút + Hiện gợi ý) và Giao diện Vòng chính (4 nút + Bảng chữ cái + Chọn vòng).</p>
+              <div class="room-actions">
+                <button type="button" id="room-set-mode1" class="btn room-btn">Giao diện Đoán nhanh</button>
+                <button type="button" id="room-set-mode2" class="btn room-btn primary">Giao diện Vòng chính</button>
+              </div>
+              <div class="room-actions">
+                <button type="button" id="room-bank-scores" class="btn room-btn">Cộng Điểm vòng vào Điểm tổng</button>
+                <button type="button" id="room-reset-scores" class="btn room-btn">Đặt lại toàn bộ điểm về 0</button>
+              </div>
+              <label style="margin-top: 0.4cqw">Kết nối đa thiết bị & trình duyệt (Mã phòng)</label>
+              <div class="room-code-row">
+                <input type="text" id="room-code-input" class="room-input room-code-input" maxlength="16" placeholder="4829" aria-label="Mã phòng kết nối" />
+                <button type="button" id="room-apply-code" class="btn room-btn primary">Áp dụng mã</button>
+                <button type="button" id="room-new-code" class="btn room-btn">Mã mới</button>
+              </div>
+              <div id="room-sync-info" class="room-sync-info">Đang khởi tạo mã phòng...</div>
+              <div class="room-actions">
+                <a id="link-open-player" href="player.html" target="_blank" rel="noopener" class="btn room-btn primary" style="text-decoration: none; display: inline-flex; align-items: center">Mở Web Người chơi</a>
+                <button type="button" id="btn-copy-player" class="btn room-btn">Copy link Người chơi</button>
+              </div>
+              <div class="room-actions">
+                <a id="link-open-projector" href="projector.html" target="_blank" rel="noopener" class="btn room-btn" style="text-decoration: none; display: inline-flex; align-items: center">Mở Projector</a>
+                <button type="button" id="btn-copy-projector" class="btn room-btn">Copy link Projector</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== ABOUT VIEW ===================== -->
+      <div id="view-about" class="view-panel hidden">
+        <div class="sub-page">
+          <h2>Controller — Bảng điều khiển chương trình</h2>
+          <p>
+            • Thiết kế chuẩn tỉ lệ 16:9 (2400 × 1350) đồng bộ thời gian thực với <strong>projector.html</strong> và <strong>player.html</strong> trên cùng trình duyệt hoặc khác thiết bị qua mã phòng.<br />
+            • Tab <strong>Xem đề</strong> quản lý đủ 13 vòng chơi (Đoán nhanh, Vòng 1–4, Đoán nhanh liên hoàn, Vòng đặc biệt), cho phép chỉnh sửa trực tiếp từng ô chữ, gợi ý hoặc nạp nhanh từ file Excel (.xlsm/.xlsx).<br />
+            • Vào tab <strong>Phòng chơi</strong> để lấy mã phòng hoặc sao chép link gửi cho máy chiếu và điện thoại của 3 thí sinh.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script src="sync.js"></script>
+    <script>
+      (function () {
+        const DESIGN_W = 2400;
+        const DESIGN_H = 1350;
+
+        const currentRoomCode = window.GameSync ? window.GameSync.getInitialRoomCode(true) : "1001";
+        let syncClient = null;
+
+        // ===================== 13 NÚT VÒNG CHƠI (ĐOÁN NHANH THẦN TỐC CÓ 8 ĐỀ CON) =====================
+        const DNTT_CHILDREN = Array.from({ length: 8 }, function (_, idx) {
+          const n = idx + 1;
+          return { id: "dntt" + n, name: "Đoán nhanh thần tốc " + n, shortName: "Đề " + n, mode: 1, parentId: "dntt" };
+        });
+
+        const SIDEBAR_ROUNDS = [
+          { id: "dn1", name: "Đoán nhanh 1", y: 181, mode: 1 },
+          { id: "dn2", name: "Đoán nhanh 2", y: 269, mode: 1 },
+          { id: "dntt", name: "Đoán nhanh thần tốc", y: 357, mode: 1, children: DNTT_CHILDREN },
+          { id: "v1", name: "Vòng 1", y: 446, mode: 2 },
+          { id: "v2", name: "Vòng 2", y: 534, mode: 2 },
+          { id: "v3", name: "Vòng 3", y: 622, mode: 2 },
+          { id: "dnlh1", name: "Đoán nhanh liên hoàn 1", y: 711, mode: 1 },
+          { id: "dnlh2", name: "Đoán nhanh liên hoàn 2", y: 799, mode: 1 },
+          { id: "dnlh3", name: "Đoán nhanh liên hoàn 3", y: 887, mode: 1 },
+          { id: "v4", name: "Vòng 4", y: 976, mode: 2 },
+          { id: "vdb1", name: "Vòng đặc biệt 1", y: 1064, mode: 2 },
+          { id: "vdb2", name: "Vòng đặc biệt 2", y: 1153, mode: 2 },
+          { id: "vdb3", name: "Vòng đặc biệt 3", y: 1241, mode: 2 },
+        ];
+
+        // Danh sách phẳng gồm toàn bộ các đề (20 vòng chuẩn + Vòng 5 & Ô chữ khán giả khi có trong file Excel)
+        const ROUNDS = [];
+        SIDEBAR_ROUNDS.forEach(function (item) {
+          if (item.children) {
+            item.children.forEach(function (child) {
+              ROUNDS.push(child);
+            });
+          } else {
+            ROUNDS.push(item);
+            if (item.id === "v4") {
+              ROUNDS.push({ id: "v5", name: "Vòng 5", mode: 2, optional: true });
+              ROUNDS.push({ id: "audience", name: "Ô chữ khán giả", mode: 2, optional: true });
+            }
+          }
+        });
+
+        // Dữ liệu 60 ô + gợi ý cho từng đề
+        const roundBank = {};
+        ROUNDS.forEach(function (r) {
+          roundBank[r.id] = {
+            chars: Array(60).fill(""),
+            hint: "",
+          };
+        });
+
+        let selectedRoundId = "v1";
+        let xemDeRoundId = "dn1";
+        let activeDnttSubId = "dntt1";
+
+        // ===================== TOẠ ĐỘ 60 Ô (BẢNG ĐIỀU KHIỂN) =====================
+        const CTRL_COL_X = [19, 123, 228, 333, 437, 542, 646, 751, 856, 960, 1065, 1170, 1274, 1378, 1483, 1587];
+        const CTRL_ROW_Y = [354, 506, 658, 811];
+        const CTRL_CELL_W = 101;
+        const CTRL_CELL_H = 148;
+
+        // ===================== TOẠ ĐỘ 60 Ô (XEM ĐỀ - Ảnh 1) =====================
+        const XEMDE_COL_X = [441, 563, 685, 806, 928, 1049, 1171, 1293, 1414, 1536, 1658, 1779, 1901, 2022, 2143, 2265];
+        const XEMDE_ROW_Y = [275, 452, 629, 806];
+        const XEMDE_CELL_W = 117;
+        const XEMDE_CELL_H = 170;
+
+        const ROW_RANGES = [
+          { row: 0, startCol: 1, count: 14 },
+          { row: 1, startCol: 0, count: 16 },
+          { row: 2, startCol: 0, count: 16 },
+          { row: 3, startCol: 1, count: 14 },
+        ];
+
+        // Trạng thái đang chiếu trên Bảng điều khiển
+        const tiles = Array.from({ length: 60 }, function (_, i) {
+          return { index: i, char: "", state: "empty" }; // empty | hidden | highlighted | opened
+        });
+
+        const players = [
+          { round: 0, total: 0 },
+          { round: 0, total: 0 },
+          { round: 0, total: 0 },
+        ];
+        let activePlayer = 0;
+        let bottomMode = 2;
+        let selectedLetter = null;
+        const usedLetters = new Set();
+        const DNTT_DURATION_MS = 30000;
+        const DNTT_LETTER_MS = 400;
+        const DNTT_NEXT_DELAY_MS = 1200;
+
+        let tossUpTimer = null;
+        let tossUpQueue = [];
+        let tossUpCursor = 0;
+        let tossUpActive = false;
+        let buzzerOpen = false;
+        let buzzedPlayer = null;
+        let dnttRunning = false;
+        let dnttRemainingMs = DNTT_DURATION_MS;
+        let dnttLastTick = 0;
+        let dnttClockTimer = null;
+        let dnttAdvanceTimer = null;
+        let dnttLastBroadcastSec = -1;
+        let highlightTimers = [];
+        let openTimers = [];
+        let hintVisible = false;
+        let boardShown = false;
+        let tonesRevealed = false;
+
+        function isDnttRound(roundId) {
+          return typeof roundId === "string" && roundId.startsWith("dntt");
+        }
+
+        function getDnttIndex(roundId) {
+          if (!isDnttRound(roundId)) return 0;
+          const n = parseInt(roundId.replace("dntt", ""), 10);
+          return isNaN(n) ? 0 : n;
+        }
+
+        function getDnttTimerPayload() {
+          const inDntt = isDnttRound(selectedRoundId);
+          return {
+            visible: inDntt && (dnttRunning || dnttRemainingMs < DNTT_DURATION_MS || boardShown),
+            seconds: Math.ceil(dnttRemainingMs / 1000),
+            running: dnttRunning,
+            puzzleNum: getDnttIndex(selectedRoundId),
+            totalPuzzles: 8,
+          };
+        }
+
+        function renderDnttStatus() {
+          const el = document.getElementById("m1-dntt-status");
+          if (!el) return;
+          const inDntt = isDnttRound(selectedRoundId);
+          el.classList.toggle("hidden", !inDntt);
+          if (!inDntt) return;
+          const num = getDnttIndex(selectedRoundId) || 1;
+          const secText = (dnttRemainingMs / 1000).toFixed(1) + "s";
+          el.textContent = dnttRemainingMs <= 0 ? "Đề " + num + "/8 · Hết giờ" : "Đề " + num + "/8 · " + secText;
+          el.classList.toggle("urgent", dnttRemainingMs <= 5000 && (dnttRunning || dnttRemainingMs === 0));
+        }
+
+        function broadcastDnttTimerToProjector() {
+          if (!syncClient) return;
+          syncClient.send("projector", {
+            type: "TIMER_STATE",
+            dnttTimer: getDnttTimerPayload(),
+          });
+        }
+
+        function stopDnttTimers(resetClock) {
+          if (dnttClockTimer) {
+            clearInterval(dnttClockTimer);
+            dnttClockTimer = null;
+          }
+          if (dnttAdvanceTimer) {
+            clearTimeout(dnttAdvanceTimer);
+            dnttAdvanceTimer = null;
+          }
+          dnttRunning = false;
+          if (resetClock) {
+            dnttRemainingMs = DNTT_DURATION_MS;
+          }
+          dnttLastBroadcastSec = -1;
+          renderDnttStatus();
+          broadcastDnttTimerToProjector();
+        }
+
+        function clearHighlightTimers() {
+          highlightTimers.forEach(function (id) {
+            clearTimeout(id);
+          });
+          highlightTimers = [];
+        }
+
+        function clearOpenTimers() {
+          openTimers.forEach(function (id) {
+            clearTimeout(id);
+          });
+          openTimers = [];
+        }
+
+        // ===================== AUDIO ROUTING (PLAYS ON PROJECTOR ONLY) =====================
+        let currentSoundSrc = null;
+        let currentBtn = null;
+
+        function stopAudio() {
+          currentSoundSrc = null;
+          if (currentBtn) {
+            currentBtn.classList.remove("playing");
+            currentBtn = null;
+          }
+          if (syncClient) {
+            syncClient.send("projector", { type: "AUDIO_STOP" });
+          }
+        }
+
+        function playSound(src, triggerBtn) {
+          if (!src) return;
+          if (triggerBtn && currentBtn === triggerBtn && currentSoundSrc === src) {
+            stopAudio();
+            return;
+          }
+          if (currentBtn) {
+            currentBtn.classList.remove("playing");
+          }
+          currentSoundSrc = src;
+          currentBtn = triggerBtn || null;
+          if (currentBtn) currentBtn.classList.add("playing");
+          if (syncClient) {
+            syncClient.send("projector", { type: "AUDIO_PLAY", src: src });
+          }
+        }
+
+        function playSfx(src) {
+          if (!src || !syncClient) return;
+          syncClient.send("projector", { type: "AUDIO_SFX", src: src });
+        }
+
+        // ===================== BROADCAST TO PROJECTOR & PLAYERS (MULTI-DEVICE) =====================
+        function getDisplayCharForTile(t) {
+          if (!t || !t.char) return "";
+          return tonesRevealed ? t.char : baseVietnameseLetter(t.char);
+        }
+
+        function buildBoardStatePayload(options) {
+          const animateZoom = !(options && options.animateZoom === false);
+          return {
+            type: "BOARD_STATE",
+            boardShown: boardShown,
+            tonesRevealed: tonesRevealed,
+            animateZoom: animateZoom,
+            dnttTimer: getDnttTimerPayload(),
+            hint: hintVisible ? (roundBank[selectedRoundId].hint || "") : "",
+            tiles: tiles.map(function (t) {
+              return { char: getDisplayCharForTile(t), state: t.state };
+            }),
+          };
+        }
+
+        function syncProjector(options) {
+          if (!syncClient) return;
+          syncClient.send("projector", buildBoardStatePayload(options));
+        }
+
+        function triggerShowBoard() {
+          boardShown = true;
+          playSfx("Sounds/Letters_Reveal.mp3");
+          if (!syncClient) return;
+          syncClient.send("projector", {
+            type: "SHOW_BOARD",
+            delayMs: 150,
+            tonesRevealed: tonesRevealed,
+            dnttTimer: getDnttTimerPayload(),
+            hint: hintVisible ? (roundBank[selectedRoundId].hint || "") : "",
+            tiles: tiles.map(function (t) {
+              return { char: getDisplayCharForTile(t), state: t.state };
+            }),
+          });
+        }
+
+        function getPlayerNameInput(idx) {
+          const card = document.getElementById("player-card-" + idx);
+          return card ? card.querySelector(".player-tag") : null;
+        }
+
+        function buildPlayerStatePayload() {
+          return {
+            type: "PLAYER_STATE",
+            buzzerOpen: buzzerOpen,
+            buzzedPlayer: buzzedPlayer,
+            activePlayer: activePlayer,
+            dnttTimer: getDnttTimerPayload(),
+            players: players.map(function (p, i) {
+              const inp = getPlayerNameInput(i);
+              const rawName = inp ? inp.value.trim() : "";
+              return {
+                name: rawName && rawName !== "XXX" ? rawName : "Player " + (i + 1),
+                round: p.round,
+                total: p.total,
+              };
+            }),
+          };
+        }
+
+        function syncPlayersState() {
+          if (!syncClient) return;
+          syncClient.send("player", buildPlayerStatePayload());
+        }
+
+        function handleIncomingSyncMessage(msg) {
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.type === "PROJECTOR_HELLO") {
+            syncProjector({ animateZoom: false });
+            return;
+          }
+
+          if (msg.type === "AUDIO_ENDED") {
+            if (msg.src && msg.src === currentSoundSrc) {
+              currentSoundSrc = null;
+              if (currentBtn) {
+                currentBtn.classList.remove("playing");
+                currentBtn = null;
+              }
+            }
+            return;
+          }
+
+          if (msg.type === "PLAYER_HELLO") {
+            syncPlayersState();
+            return;
+          }
+
+          if (msg.type === "PLAYER_JOIN") {
+            const idx = msg.playerIndex;
+            if (typeof idx === "number" && idx >= 0 && idx < 3 && typeof msg.name === "string" && msg.name.trim()) {
+              const inp = getPlayerNameInput(idx);
+              if (inp) inp.value = msg.name.trim();
+            }
+            syncPlayersState();
+            return;
+          }
+
+          if (msg.type === "PLAYER_BUZZ") {
+            const idx = msg.playerIndex;
+            if (!buzzerOpen || buzzedPlayer !== null) return;
+            if (typeof idx !== "number" || idx < 0 || idx >= 3) return;
+
+            // Ngừng hiện ô chữ ngay lập tức (nhưng không tắt nhạc nền)
+            if (tossUpTimer) {
+              clearInterval(tossUpTimer);
+              tossUpTimer = null;
+            }
+            buzzedPlayer = idx;
+            activePlayer = idx;
+            playSfx("Sounds/ding.mp3");
+            renderScores();
+          }
+        }
+
+        const roomCodeInputEl = document.getElementById("room-code-input");
+        const roomSyncInfoEl = document.getElementById("room-sync-info");
+        const linkOpenPlayerEl = document.getElementById("link-open-player");
+        const linkOpenProjectorEl = document.getElementById("link-open-projector");
+
+        function updateRoomShareLinks(code) {
+          if (roomCodeInputEl && document.activeElement !== roomCodeInputEl) {
+            roomCodeInputEl.value = code;
+          }
+          if (window.GameSync) {
+            if (linkOpenPlayerEl) linkOpenPlayerEl.href = window.GameSync.buildRoleUrl("player.html", code);
+            if (linkOpenProjectorEl) linkOpenProjectorEl.href = window.GameSync.buildRoleUrl("projector.html", code);
+          }
+        }
+
+        function updateRoomSyncStatus(st) {
+          if (!st) return;
+          updateRoomShareLinks(st.roomCode);
+          if (!roomSyncInfoEl) return;
+          let stateLabel = "Đang kết nối máy chủ trung gian...";
+          if (st.peerState === "online") {
+            stateLabel = "Sẵn sàng kết nối đa thiết bị";
+          } else if (st.peerState === "error") {
+            stateLabel = st.peerError || "Lỗi kết nối";
+          } else if (st.peerState === "offline") {
+            stateLabel = "Chế độ cục bộ (cùng trình duyệt)";
+          }
+          roomSyncInfoEl.textContent =
+            "Mã phòng: " +
+            st.roomCode +
+            " · " +
+            stateLabel +
+            " · Kết nối ngoài: " +
+            st.projectorCount +
+            " Projector, " +
+            st.playerCount +
+            " Người chơi";
+        }
+
+        if (window.GameSync) {
+          updateRoomShareLinks(currentRoomCode);
+          syncClient = window.GameSync.createClient({
+            role: "host",
+            roomCode: currentRoomCode,
+            onMessage: handleIncomingSyncMessage,
+            onStatusChange: updateRoomSyncStatus,
+            onPeerConnected: function (peerInfo) {
+              if (peerInfo.role === "projector") {
+                peerInfo.sendDirect("projector", buildBoardStatePayload({ animateZoom: false }));
+              } else {
+                peerInfo.sendDirect("player", buildPlayerStatePayload());
+              }
+            },
+          });
+        }
+
+        // ===================== BUILD CONTROL 60-BOX GRID =====================
+        const boardGrid = document.getElementById("board-grid");
+        const tileEls = [];
+        let tileIdx = 0;
+
+        ROW_RANGES.forEach(function (cfg) {
+          for (let c = 0; c < cfg.count; c++) {
+            const idx = tileIdx++;
+            const x = CTRL_COL_X[cfg.startCol + c];
+            const y = CTRL_ROW_Y[cfg.row];
+
+            const el = document.createElement("div");
+            el.className = "board-cell";
+            el.dataset.index = String(idx);
+            el.style.left = ((x / DESIGN_W) * 100).toFixed(5) + "%";
+            el.style.top = ((y / DESIGN_H) * 100).toFixed(5) + "%";
+            el.style.width = ((CTRL_CELL_W / DESIGN_W) * 100).toFixed(5) + "%";
+            el.style.height = ((CTRL_CELL_H / DESIGN_H) * 100).toFixed(5) + "%";
+
+            el.addEventListener("click", function () {
+              const tile = tiles[idx];
+              if (!tile.char) return;
+              if (tile.state === "hidden") {
+                tile.state = "highlighted";
+                playSfx("Sounds/Letters_Highlight.mp3");
+              } else if (tile.state === "highlighted") {
+                tile.state = "opened";
+                playSfx("Sounds/Letters_Open.mp3");
+              } else if (tile.state === "opened") {
+                tile.state = "hidden";
+              }
+              boardShown = true;
+              renderBoard();
+              syncProjector();
+            });
+
+            boardGrid.appendChild(el);
+            tileEls.push(el);
+          }
+        });
+
+        function renderBoard() {
+          tiles.forEach(function (t, i) {
+            const el = tileEls[i];
+            el.classList.remove("has-letter", "highlighted", "opened");
+            if (t.char) {
+              if (t.state === "highlighted") {
+                el.classList.add("highlighted");
+                el.textContent = t.char;
+              } else if (t.state === "opened") {
+                el.classList.add("opened");
+                el.textContent = getDisplayCharForTile(t);
+              } else {
+                el.classList.add("has-letter");
+                el.textContent = t.char;
+              }
+            } else {
+              el.textContent = "";
+            }
+          });
+        }
+
+        function baseVietnameseLetter(ch) {
+          if (!ch) return "";
+          return ch
+            .normalize("NFD")
+            .replace(/[\u0300\u0301\u0303\u0309\u0323]/g, "")
+            .normalize("NFC")
+            .toUpperCase();
+        }
+
+        // ===================== BUILD ALPHABET TABLE (30 Ô) =====================
+        const ALPHA_ITEMS = [
+          "sum", "A", "Ă", "Â", "B", "C", "D", "Đ", "E", "Ê", "G", "H", "I", "K", "L",
+          "M", "N", "O", "Ô", "Ơ", "P", "Q", "R", "S", "T", "U", "Ư", "V", "X", "Y",
+        ];
+
+        const alphaTable = document.getElementById("alpha-table");
+        const alphaBtnMap = {};
+
+        ALPHA_ITEMS.forEach(function (item) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "alpha-cell" + (item === "sum" ? " is-sum" : "");
+          btn.dataset.letter = item;
+
+          const labelSpan = document.createElement("span");
+          labelSpan.textContent = item === "sum" ? "sum" : item + ":";
+          const countSpan = document.createElement("span");
+          countSpan.className = "alpha-count";
+
+          btn.appendChild(labelSpan);
+          btn.appendChild(countSpan);
+
+          if (item !== "sum") {
+            btn.addEventListener("click", function () {
+              selectedLetter = item;
+              updateAlphabetUI();
+              const count = countMatchesForLetter(item);
+              document.getElementById("inp-spin-mul").value = String(count);
+            });
+          }
+
+          alphaTable.appendChild(btn);
+          alphaBtnMap[item] = { btn: btn, countSpan: countSpan };
+        });
+
+        function countMatchesForLetter(letter) {
+          let cnt = 0;
+          tiles.forEach(function (t) {
+            if (t.char && baseVietnameseLetter(t.char) === letter) cnt++;
+          });
+          return cnt;
+        }
+
+        function updateAlphabetUI() {
+          let totalLetters = 0;
+          tiles.forEach(function (t) {
+            if (t.char) totalLetters++;
+          });
+
+          ALPHA_ITEMS.forEach(function (item) {
+            const entry = alphaBtnMap[item];
+            if (!entry) return;
+            if (item === "sum") {
+              entry.countSpan.textContent = totalLetters > 0 ? String(totalLetters) : "";
+              return;
+            }
+            const cnt = countMatchesForLetter(item);
+            entry.countSpan.textContent = cnt > 0 ? String(cnt) : "";
+            entry.btn.classList.toggle("selected", selectedLetter === item);
+            entry.btn.classList.toggle("used", usedLetters.has(item));
+          });
+        }
+
+        // ===================== PHRASE PACKER -> 60 CHARS =====================
+        function packTextTo60Chars(rawText) {
+          const result = Array(60).fill("");
+          const rawLines = rawText
+            .normalize("NFC")
+            .toUpperCase()
+            .split(/\r?\n/)
+            .map(function (s) {
+              return s.trim();
+            })
+            .filter(Boolean);
+
+          const finalLines = ["", "", "", ""];
+          if (rawLines.length > 1) {
+            const offset = rawLines.length <= 2 ? 1 : 0;
+            rawLines.slice(0, 4).forEach(function (line, i) {
+              const rIdx = Math.min(3, offset + i);
+              finalLines[rIdx] = line.slice(0, ROW_RANGES[rIdx].count);
+            });
+          } else if (rawLines.length === 1) {
+            const words = rawLines[0].split(/\s+/);
+            let r = 1;
+            words.forEach(function (word) {
+              while (r < 4) {
+                const cap = ROW_RANGES[r].count;
+                if (!finalLines[r]) {
+                  finalLines[r] = word.slice(0, cap);
+                  break;
+                } else if (finalLines[r].length + 1 + word.length <= cap) {
+                  finalLines[r] += " " + word;
+                  break;
+                } else {
+                  r++;
+                }
+              }
+            });
+          }
+
+          let ptr = 0;
+          ROW_RANGES.forEach(function (cfg, rIdx) {
+            const line = finalLines[rIdx] || "";
+            const padLeft = Math.floor((cfg.count - line.length) / 2);
+            for (let c = 0; c < cfg.count; c++) {
+              const ch = line[c - padLeft] || "";
+              if (ch && ch !== " ") {
+                result[ptr] = ch;
+              }
+              ptr++;
+            }
+          });
+          return result;
+        }
+
+        function loadRoundToControl(roundId, autoSwitchMode) {
+          selectedRoundId = roundId;
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          stopDnttTimers(true);
+          clearHighlightTimers();
+          clearOpenTimers();
+          tossUpQueue = [];
+          tossUpCursor = 0;
+          tossUpActive = false;
+          buzzerOpen = false;
+          buzzedPlayer = null;
+          const data = roundBank[roundId];
+          usedLetters.clear();
+          selectedLetter = null;
+          hintVisible = false;
+          boardShown = false;
+          tonesRevealed = false;
+
+          tiles.forEach(function (t, i) {
+            const ch = data.chars[i] || "";
+            t.char = ch;
+            t.state = ch ? "hidden" : "empty";
+          });
+
+          const roundMeta = ROUNDS.find(function (r) {
+            return r.id === roundId;
+          });
+          if (autoSwitchMode && roundMeta) {
+            setBottomMode(roundMeta.mode);
+          }
+
+          renderBoard();
+          updateAlphabetUI();
+          renderRoundPicker();
+          renderDnttStatus();
+          renderScores();
+          syncProjector();
+        }
+
+        // ===================== BUILD XEM ĐỀ VIEW (Ảnh 1) =====================
+        const xemDeRoundsEl = document.getElementById("xemde-rounds");
+        const xemDeRoundBtns = {};
+        let dnttLabelSpan = null;
+        let dnttCaretSpan = null;
+        let dnttDropdownEl = null;
+        const dnttSubBtns = {};
+
+        function closeDnttDropdown() {
+          if (dnttDropdownEl) dnttDropdownEl.classList.add("hidden");
+          if (dnttCaretSpan) dnttCaretSpan.textContent = "v";
+        }
+
+        SIDEBAR_ROUNDS.forEach(function (r) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "el btn xemde-round-btn";
+          btn.style.top = ((r.y / DESIGN_H) * 100).toFixed(5) + "%";
+
+          if (r.children) {
+            const labelSpan = document.createElement("span");
+            labelSpan.textContent = r.name;
+            dnttLabelSpan = labelSpan;
+
+            const caret = document.createElement("span");
+            caret.className = "caret-down";
+            caret.textContent = "v";
+            caret.setAttribute("aria-hidden", "true");
+            dnttCaretSpan = caret;
+
+            btn.appendChild(labelSpan);
+            btn.appendChild(caret);
+
+            btn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              const isHidden = dnttDropdownEl.classList.contains("hidden");
+              if (isHidden) {
+                dnttDropdownEl.classList.remove("hidden");
+                caret.textContent = "^";
+              } else {
+                closeDnttDropdown();
+              }
+            });
+
+            // Tạo menu xổ xuống gồm 8 đề con
+            const dropdown = document.createElement("div");
+            dropdown.id = "xemde-dntt-dropdown";
+            dropdown.className = "hidden";
+            dropdown.setAttribute("role", "listbox");
+            dropdown.setAttribute("aria-label", "8 đề Đoán nhanh thần tốc");
+
+            r.children.forEach(function (child) {
+              const subBtn = document.createElement("button");
+              subBtn.type = "button";
+              subBtn.className = "xemde-sub-item";
+              subBtn.textContent = child.name;
+              subBtn.addEventListener("click", function (ev) {
+                ev.stopPropagation();
+                activeDnttSubId = child.id;
+                selectXemDeRound(child.id);
+                closeDnttDropdown();
+              });
+              dropdown.appendChild(subBtn);
+              dnttSubBtns[child.id] = subBtn;
+            });
+
+            xemDeRoundsEl.appendChild(btn);
+            xemDeRoundsEl.appendChild(dropdown);
+            dnttDropdownEl = dropdown;
+            xemDeRoundBtns[r.id] = btn;
+          } else {
+            btn.textContent = r.name;
+            btn.addEventListener("click", function () {
+              closeDnttDropdown();
+              selectXemDeRound(r.id);
+            });
+            xemDeRoundsEl.appendChild(btn);
+            xemDeRoundBtns[r.id] = btn;
+          }
+        });
+
+        const xemDeGridEl = document.getElementById("xemde-grid");
+        const xemDeInputs = [];
+        let xdIdx = 0;
+
+        ROW_RANGES.forEach(function (cfg) {
+          for (let c = 0; c < cfg.count; c++) {
+            const idx = xdIdx++;
+            const x = XEMDE_COL_X[cfg.startCol + c];
+            const y = XEMDE_ROW_Y[cfg.row];
+
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.maxLength = 1;
+            inp.className = "xemde-cell";
+            inp.setAttribute("aria-label", "Ô chữ " + (idx + 1));
+            inp.style.left = ((x / DESIGN_W) * 100).toFixed(5) + "%";
+            inp.style.top = ((y / DESIGN_H) * 100).toFixed(5) + "%";
+            inp.style.width = ((XEMDE_CELL_W / DESIGN_W) * 100).toFixed(5) + "%";
+            inp.style.height = ((XEMDE_CELL_H / DESIGN_H) * 100).toFixed(5) + "%";
+
+            inp.addEventListener("input", function () {
+              const val = inp.value.normalize("NFC").trim().toUpperCase().slice(0, 1);
+              inp.value = val;
+              roundBank[xemDeRoundId].chars[idx] = val;
+              if (xemDeRoundId === selectedRoundId) {
+                loadRoundToControl(selectedRoundId, false);
+              }
+              if (val && idx < 59) {
+                xemDeInputs[idx + 1].focus();
+              }
+            });
+
+            inp.addEventListener("keydown", function (ev) {
+              if (ev.key === "Backspace" && !inp.value && idx > 0) {
+                xemDeInputs[idx - 1].focus();
+              }
+            });
+
+            xemDeGridEl.appendChild(inp);
+            xemDeInputs.push(inp);
+          }
+        });
+
+        const xemDeGoiYEl = document.getElementById("xemde-goi-y");
+        xemDeGoiYEl.addEventListener("input", function () {
+          roundBank[xemDeRoundId].hint = xemDeGoiYEl.value;
+          if (xemDeRoundId === selectedRoundId && hintVisible) {
+            syncProjector();
+          }
+        });
+
+        function selectXemDeRound(roundId) {
+          xemDeRoundId = roundId;
+          const isDntt = roundId.startsWith("dntt");
+          if (isDntt) {
+            activeDnttSubId = roundId;
+          }
+
+          Object.keys(xemDeRoundBtns).forEach(function (id) {
+            const isActive = id === "dntt" ? isDntt : id === roundId;
+            xemDeRoundBtns[id].classList.toggle("active", isActive);
+          });
+
+          if (dnttLabelSpan) {
+            if (isDntt) {
+              const num = roundId.replace("dntt", "");
+              dnttLabelSpan.textContent = "Đoán nhanh thần tốc " + num;
+            } else {
+              dnttLabelSpan.textContent = "Đoán nhanh thần tốc";
+            }
+          }
+
+          Object.keys(dnttSubBtns).forEach(function (subId) {
+            dnttSubBtns[subId].classList.toggle("active", subId === roundId);
+          });
+
+          const data = roundBank[roundId];
+          if (!data) return;
+          xemDeInputs.forEach(function (inp, i) {
+            inp.value = data.chars[i] || "";
+          });
+          xemDeGoiYEl.value = data.hint || "";
+        }
+
+        // ===================== NẠP ĐỀ FILE EXCEL (CẤU TRÚC CHUẨN 60 Ô) =====================
+        const EXCEL_COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"];
+        const SHEET_TO_ROUND_ID = {
+          tossup01: "dn1",
+          tossup1: "dn1",
+          doannhanh1: "dn1",
+          doannhanh01: "dn1",
+          tossup02: "dn2",
+          tossup2: "dn2",
+          doannhanh2: "dn2",
+          doannhanh02: "dn2",
+          ff01: "dntt1",
+          ff1: "dntt1",
+          fortunefrenzy01: "dntt1",
+          fortunefrenzy1: "dntt1",
+          ff02: "dntt2",
+          ff2: "dntt2",
+          fortunefrenzy02: "dntt2",
+          fortunefrenzy2: "dntt2",
+          ff03: "dntt3",
+          ff3: "dntt3",
+          fortunefrenzy03: "dntt3",
+          fortunefrenzy3: "dntt3",
+          ff04: "dntt4",
+          ff4: "dntt4",
+          fortunefrenzy04: "dntt4",
+          fortunefrenzy4: "dntt4",
+          ff05: "dntt5",
+          ff5: "dntt5",
+          fortunefrenzy05: "dntt5",
+          fortunefrenzy5: "dntt5",
+          ff06: "dntt6",
+          ff6: "dntt6",
+          fortunefrenzy06: "dntt6",
+          fortunefrenzy6: "dntt6",
+          ff07: "dntt7",
+          ff7: "dntt7",
+          fortunefrenzy07: "dntt7",
+          fortunefrenzy7: "dntt7",
+          ff08: "dntt8",
+          ff8: "dntt8",
+          fortunefrenzy08: "dntt8",
+          fortunefrenzy8: "dntt8",
+          round01: "v1",
+          round1: "v1",
+          vong1: "v1",
+          vong01: "v1",
+          round02: "v2",
+          round2: "v2",
+          vong2: "v2",
+          vong02: "v2",
+          round03: "v3",
+          round3: "v3",
+          vong3: "v3",
+          vong03: "v3",
+          tripletossup01: "dnlh1",
+          tripletossup1: "dnlh1",
+          doannhanhlienhoan1: "dnlh1",
+          tripletossup02: "dnlh2",
+          tripletossup2: "dnlh2",
+          doannhanhlienhoan2: "dnlh2",
+          tripletossup03: "dnlh3",
+          tripletossup3: "dnlh3",
+          doannhanhlienhoan3: "dnlh3",
+          round04: "v4",
+          round4: "v4",
+          vong4: "v4",
+          vong04: "v4",
+          round05: "v5",
+          round5: "v5",
+          vong5: "v5",
+          vong05: "v5",
+          audiencepuzzle: "audience",
+          audience: "audience",
+          ochukhangia: "audience",
+          bonusround01: "vdb1",
+          bonusround1: "vdb1",
+          vongdacbiet1: "vdb1",
+          bonusround02: "vdb2",
+          bonusround2: "vdb2",
+          vongdacbiet2: "vdb2",
+          bonusround03: "vdb3",
+          bonusround3: "vdb3",
+          vongdacbiet3: "vdb3",
+        };
+
+        function normalizeLookupKey(text) {
+          return String(text || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/gi, "d")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+        }
+
+        function readSheetCellText(cells, addr) {
+          if (!cells) return "";
+          const raw = cells[addr];
+          if (raw === undefined || raw === null) return "";
+          return String(raw).normalize("NFC").trim();
+        }
+
+        function resolveRoundIdForSheet(sheetName, cells) {
+          const key = normalizeLookupKey(sheetName);
+          if (key === "hometab" || key === "huongdan" || key === "home") return null;
+          if (SHEET_TO_ROUND_ID[key]) return SHEET_TO_ROUND_ID[key];
+
+          // Dự phòng nhận diện theo tiêu đề trong ô A1 (VD: TOSS-UP #1, FORTUNE FRENZY #3, ROUND #2...)
+          const titleKey = normalizeLookupKey(readSheetCellText(cells, "A1"));
+          if (!titleKey) return null;
+          if (titleKey.startsWith("tripletossup")) {
+            const m = titleKey.match(/(\d+)$/);
+            if (m && SHEET_TO_ROUND_ID["tripletossup" + m[1]]) return SHEET_TO_ROUND_ID["tripletossup" + m[1]];
+          } else if (titleKey.startsWith("tossup")) {
+            const m = titleKey.match(/(\d+)$/);
+            if (m && SHEET_TO_ROUND_ID["tossup" + m[1]]) return SHEET_TO_ROUND_ID["tossup" + m[1]];
+          } else if (titleKey.startsWith("fortunefrenzy")) {
+            const m = titleKey.match(/(\d+)$/);
+            if (m && SHEET_TO_ROUND_ID["ff" + m[1]]) return SHEET_TO_ROUND_ID["ff" + m[1]];
+          } else if (titleKey.startsWith("bonusround")) {
+            const m = titleKey.match(/(\d+)$/);
+            if (m && SHEET_TO_ROUND_ID["bonusround" + m[1]]) return SHEET_TO_ROUND_ID["bonusround" + m[1]];
+          } else if (titleKey.startsWith("round")) {
+            const m = titleKey.match(/round(\d+)/);
+            if (m && SHEET_TO_ROUND_ID["round" + m[1]]) return SHEET_TO_ROUND_ID["round" + m[1]];
+          } else if (titleKey.startsWith("audience")) {
+            return "audience";
+          }
+          return null;
+        }
+
+        function parseExcelPuzzleSheet(cells) {
+          const chars = Array(60).fill("");
+          let ptr = 0;
+
+          // Hàng 2: B2..O2 (14 ô), Hàng 3: A3..P3 (16 ô), Hàng 4: A4..P4 (16 ô), Hàng 5: B5..O5 (14 ô)
+          ROW_RANGES.forEach(function (cfg) {
+            const excelRow = cfg.row + 2;
+            for (let c = 0; c < cfg.count; c++) {
+              const addr = EXCEL_COLS[cfg.startCol + c] + excelRow;
+              const txt = readSheetCellText(cells, addr).toUpperCase();
+              const firstChar = txt ? Array.from(txt)[0] || "" : "";
+              chars[ptr] = firstChar;
+              ptr++;
+            }
+          });
+
+          // Ô gợi ý gộp D1:P1 (giá trị nằm ở D1)
+          let hint = "";
+          for (let colIdx = 3; colIdx <= 15; colIdx++) {
+            const val = readSheetCellText(cells, EXCEL_COLS[colIdx] + "1");
+            if (val) {
+              hint = val;
+              break;
+            }
+          }
+          if (hint.toLowerCase() === "gợi ý/câu hỏi?") {
+            hint = "";
+          }
+
+          return { chars: chars, hint: hint };
+        }
+
+        // Bộ giải nén ZIP + đọc XML chuẩn OOXML (.xlsm / .xlsx) thuần JS — chạy trực tiếp trên Static Hosting không cần bundler
+        function parseZipDirectory(bytes) {
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const decoder = new TextDecoder("utf-8");
+
+          let eocdOffset = -1;
+          const minOffset = Math.max(0, bytes.length - 65557);
+          for (let i = bytes.length - 22; i >= minOffset; i--) {
+            if (view.getUint32(i, true) === 0x06054b50) {
+              eocdOffset = i;
+              break;
+            }
+          }
+          if (eocdOffset < 0) {
+            throw new Error("Không phải file .xlsm/.xlsx hợp lệ");
+          }
+
+          const totalEntries = view.getUint16(eocdOffset + 10, true);
+          let pos = view.getUint32(eocdOffset + 16, true);
+          const entries = {};
+
+          for (let i = 0; i < totalEntries; i++) {
+            if (view.getUint32(pos, true) !== 0x02014b50) break;
+            const method = view.getUint16(pos + 10, true);
+            const compSize = view.getUint32(pos + 20, true);
+            const nameLen = view.getUint16(pos + 28, true);
+            const extraLen = view.getUint16(pos + 30, true);
+            const commentLen = view.getUint16(pos + 32, true);
+            const localHeaderOffset = view.getUint32(pos + 42, true);
+            const rawName = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+            const normName = rawName.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+            entries[normName] = { method: method, compSize: compSize, localHeaderOffset: localHeaderOffset };
+            pos += 46 + nameLen + extraLen + commentLen;
+          }
+          return entries;
+        }
+
+        async function readZipEntryText(bytes, entries, path) {
+          const key = path.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+          const entry = entries[key];
+          if (!entry) return null;
+
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const lh = entry.localHeaderOffset;
+          if (view.getUint32(lh, true) !== 0x04034b50) return null;
+          const lNameLen = view.getUint16(lh + 26, true);
+          const lExtraLen = view.getUint16(lh + 28, true);
+          const dataStart = lh + 30 + lNameLen + lExtraLen;
+          const compBytes = bytes.subarray(dataStart, dataStart + entry.compSize);
+
+          if (entry.method === 0) {
+            return new TextDecoder("utf-8").decode(compBytes);
+          }
+          if (entry.method === 8) {
+            const ds = new DecompressionStream("deflate-raw");
+            const stream = new Blob([compBytes]).stream().pipeThrough(ds);
+            return await new Response(stream).text();
+          }
+          throw new Error("Unsupported ZIP compression method: " + entry.method);
+        }
+
+        function resolveXlPath(target) {
+          const clean = String(target || "").replace(/\\/g, "/");
+          if (clean.startsWith("/")) return clean.replace(/^\/+/, "");
+          const parts = ("xl/" + clean).split("/");
+          const stack = [];
+          parts.forEach(function (seg) {
+            if (!seg || seg === ".") return;
+            if (seg === "..") stack.pop();
+            else stack.push(seg);
+          });
+          return stack.join("/");
+        }
+
+        async function parseOoxmlWorkbook(arrayBuffer) {
+          const bytes = new Uint8Array(arrayBuffer);
+          const entries = parseZipDirectory(bytes);
+          const domParser = new DOMParser();
+
+          const wbXml = await readZipEntryText(bytes, entries, "xl/workbook.xml");
+          const relsXml = await readZipEntryText(bytes, entries, "xl/_rels/workbook.xml.rels");
+          if (!wbXml || !relsXml) {
+            throw new Error("Thiếu cấu trúc workbook XML");
+          }
+
+          const relMap = {};
+          const relsDoc = domParser.parseFromString(relsXml, "application/xml");
+          const relNodes = relsDoc.getElementsByTagNameNS("*", "Relationship");
+          for (let i = 0; i < relNodes.length; i++) {
+            const id = relNodes[i].getAttribute("Id");
+            const target = relNodes[i].getAttribute("Target");
+            if (id && target) {
+              relMap[id] = resolveXlPath(target);
+            }
+          }
+
+          const sharedStrings = [];
+          const sstXml = await readZipEntryText(bytes, entries, "xl/sharedStrings.xml");
+          if (sstXml) {
+            const sstDoc = domParser.parseFromString(sstXml, "application/xml");
+            const siNodes = sstDoc.getElementsByTagNameNS("*", "si");
+            for (let i = 0; i < siNodes.length; i++) {
+              const tNodes = siNodes[i].getElementsByTagNameNS("*", "t");
+              let combined = "";
+              for (let j = 0; j < tNodes.length; j++) {
+                combined += tNodes[j].textContent || "";
+              }
+              sharedStrings.push(combined);
+            }
+          }
+
+          const wbDoc = domParser.parseFromString(wbXml, "application/xml");
+          const sheetNodes = wbDoc.getElementsByTagNameNS("*", "sheet");
+          const results = [];
+
+          for (let i = 0; i < sheetNodes.length; i++) {
+            const sheetEl = sheetNodes[i];
+            const sheetName = sheetEl.getAttribute("name") || "";
+            const relId =
+              sheetEl.getAttribute("r:id") ||
+              sheetEl.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") ||
+              "";
+            const sheetPath = relMap[relId];
+            if (!sheetPath) continue;
+
+            const sheetXml = await readZipEntryText(bytes, entries, sheetPath);
+            if (!sheetXml) continue;
+
+            const sheetDoc = domParser.parseFromString(sheetXml, "application/xml");
+            const cellNodes = sheetDoc.getElementsByTagNameNS("*", "c");
+            const cells = {};
+
+            for (let c = 0; c < cellNodes.length; c++) {
+              const cellEl = cellNodes[c];
+              const addr = (cellEl.getAttribute("r") || "").toUpperCase();
+              if (!addr) continue;
+              const type = cellEl.getAttribute("t") || "";
+              let text = "";
+
+              if (type === "s") {
+                const vNode = cellEl.getElementsByTagNameNS("*", "v")[0];
+                const idx = vNode ? parseInt(vNode.textContent || "", 10) : NaN;
+                if (!isNaN(idx) && sharedStrings[idx] !== undefined) {
+                  text = sharedStrings[idx];
+                }
+              } else if (type === "inlineStr") {
+                const tNodes = cellEl.getElementsByTagNameNS("*", "t");
+                for (let j = 0; j < tNodes.length; j++) {
+                  text += tNodes[j].textContent || "";
+                }
+              } else {
+                const vNode = cellEl.getElementsByTagNameNS("*", "v")[0];
+                if (vNode) text = vNode.textContent || "";
+              }
+
+              const trimmed = String(text).normalize("NFC").trim();
+              if (trimmed) {
+                cells[addr] = trimmed;
+              }
+            }
+
+            results.push({ name: sheetName, cells: cells });
+          }
+
+          return results;
+        }
+
+        const excelInput = document.getElementById("excel-file-input");
+        const loadExcelBtn = document.getElementById("btn-load-excel");
+        let loadExcelFeedbackTimer = null;
+
+        function flashLoadExcelLabel(msg) {
+          if (loadExcelFeedbackTimer) clearTimeout(loadExcelFeedbackTimer);
+          loadExcelBtn.textContent = msg;
+          loadExcelFeedbackTimer = setTimeout(function () {
+            loadExcelBtn.textContent = "Nạp đề file Excel";
+            loadExcelFeedbackTimer = null;
+          }, 3500);
+        }
+
+        loadExcelBtn.addEventListener("click", function () {
+          excelInput.value = "";
+          excelInput.click();
+        });
+
+        excelInput.addEventListener("change", function () {
+          const file = excelInput.files && excelInput.files[0];
+          if (!file) return;
+          const fileName = (file.name || "").toLowerCase();
+          const isTextFile = fileName.endsWith(".csv") || fileName.endsWith(".tsv") || fileName.endsWith(".txt");
+
+          const reader = new FileReader();
+          reader.onload = async function () {
+            try {
+              if (isTextFile) {
+                const text = String(reader.result || "");
+                const lines = text
+                  .split(/\r?\n/)
+                  .map(function (l) {
+                    return l.trim();
+                  })
+                  .filter(Boolean);
+
+                let count = 0;
+                const standardRounds = ROUNDS.filter(function (r) {
+                  return !r.optional;
+                });
+                lines.slice(0, standardRounds.length).forEach(function (line, idx) {
+                  const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+                  const phrase = (parts[0] || "").replace(/^"|"$/g, "").trim();
+                  const hint = (parts[1] || "").replace(/^"|"$/g, "").trim();
+                  const targetRound = standardRounds[idx];
+                  if (targetRound && phrase) {
+                    roundBank[targetRound.id].chars = packTextTo60Chars(phrase);
+                    roundBank[targetRound.id].hint = hint;
+                    count++;
+                  }
+                });
+                flashLoadExcelLabel("Đã nạp " + count + " vòng");
+              } else {
+                const parsedSheets = await parseOoxmlWorkbook(reader.result);
+                let loadedCount = 0;
+
+                parsedSheets.forEach(function (sheet) {
+                  const targetRoundId = resolveRoundIdForSheet(sheet.name, sheet.cells);
+                  if (!targetRoundId || !roundBank[targetRoundId]) return;
+
+                  const parsed = parseExcelPuzzleSheet(sheet.cells);
+                  roundBank[targetRoundId].chars = parsed.chars;
+                  roundBank[targetRoundId].hint = parsed.hint;
+                  loadedCount++;
+                });
+
+                flashLoadExcelLabel(loadedCount > 0 ? "Đã nạp " + loadedCount + " vòng" : "Không tìm thấy sheet đề");
+              }
+
+              selectXemDeRound(xemDeRoundId);
+              loadRoundToControl(selectedRoundId, false);
+            } catch (_) {
+              flashLoadExcelLabel("Lỗi đọc file Excel");
+            }
+          };
+
+          if (isTextFile) {
+            reader.readAsText(file, "UTF-8");
+          } else {
+            reader.readAsArrayBuffer(file);
+          }
+        });
+
+        // ===================== CHỌN VÒNG POPUP (Ảnh 3) =====================
+        const chonVongBtn = document.getElementById("btn-chon-vong");
+        const roundPickerMenu = document.getElementById("round-picker-menu");
+
+        function renderRoundPicker() {
+          roundPickerMenu.innerHTML = "";
+          ROUNDS.forEach(function (r) {
+            if (r.optional) {
+              const bankEntry = roundBank[r.id];
+              const hasData = bankEntry && (bankEntry.hint || bankEntry.chars.some(Boolean));
+              if (!hasData && r.id !== selectedRoundId) return;
+            }
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "round-picker-item" + (r.id === selectedRoundId ? " active" : "");
+            item.textContent = r.name;
+            item.addEventListener("click", function () {
+              roundPickerMenu.classList.add("hidden");
+              loadRoundToControl(r.id, true);
+              selectXemDeRound(r.id);
+            });
+            roundPickerMenu.appendChild(item);
+          });
+        }
+
+        chonVongBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          roundPickerMenu.classList.toggle("hidden");
+        });
+
+        document.addEventListener("click", function () {
+          roundPickerMenu.classList.add("hidden");
+          closeDnttDropdown();
+        });
+
+        // ===================== SCOREBOARD LOGIC =====================
+        function renderScores() {
+          players.forEach(function (p, i) {
+            const card = document.getElementById("player-card-" + i);
+            document.getElementById("p" + i + "-round").textContent = String(p.round);
+            const totalInput = document.getElementById("p" + i + "-total");
+            if (totalInput && document.activeElement !== totalInput) {
+              totalInput.value = String(p.total);
+            }
+            card.classList.toggle("selected", activePlayer === i);
+            card.classList.toggle("buzzed", buzzedPlayer === i);
+            const head = card.querySelector(".player-head");
+            if (head) {
+              head.textContent = buzzedPlayer === i ? "Player" + (i + 1) + " · BẤM CHUÔNG!" : "Player" + (i + 1);
+            }
+          });
+          syncPlayersState();
+        }
+
+        [0, 1, 2].forEach(function (i) {
+          const card = document.getElementById("player-card-" + i);
+          card.addEventListener("click", function () {
+            activePlayer = i;
+            renderScores();
+          });
+          const tagInput = card.querySelector(".player-tag");
+          if (tagInput) {
+            tagInput.addEventListener("input", function () {
+              syncPlayersState();
+            });
+          }
+          const totalInput = document.getElementById("p" + i + "-total");
+          if (totalInput) {
+            totalInput.addEventListener("focus", function () {
+              activePlayer = i;
+              renderScores();
+              totalInput.select();
+            });
+            totalInput.addEventListener("input", function () {
+              const parsed = parseInt(totalInput.value, 10);
+              players[i].total = Number.isNaN(parsed) ? 0 : parsed;
+              syncPlayersState();
+            });
+            totalInput.addEventListener("blur", function () {
+              const parsed = parseInt(totalInput.value, 10);
+              players[i].total = Number.isNaN(parsed) ? 0 : parsed;
+              totalInput.value = String(players[i].total);
+              renderScores();
+            });
+            totalInput.addEventListener("keydown", function (ev) {
+              if (ev.key === "Enter") {
+                totalInput.blur();
+              }
+            });
+          }
+        });
+
+        document.getElementById("btn-diem-tong").addEventListener("click", function () {
+          const p = players[activePlayer];
+          if (!p) return;
+          p.total += p.round;
+          p.round = 0;
+          renderScores();
+        });
+
+        document.getElementById("btn-add-score").addEventListener("click", function () {
+          const val = parseInt(document.getElementById("inp-spin-val").value, 10) || 0;
+          const mul = parseInt(document.getElementById("inp-spin-mul").value, 10) || 0;
+          players[activePlayer].round += val * (mul || 1);
+          renderScores();
+        });
+
+        document.getElementById("btn-double-score").addEventListener("click", function () {
+          players[activePlayer].round *= 2;
+          renderScores();
+        });
+
+        document.getElementById("btn-half-score").addEventListener("click", function () {
+          players[activePlayer].round = Math.floor(players[activePlayer].round / 2);
+          renderScores();
+        });
+
+        document.getElementById("btn-lose-score").addEventListener("click", function () {
+          players[activePlayer].round = 0;
+          renderScores();
+        });
+
+        document.getElementById("btn-hien-vong").addEventListener("click", function () {
+          this.classList.toggle("btn-hien-active");
+        });
+
+        document.getElementById("btn-hien-tong").addEventListener("click", function () {
+          this.classList.toggle("btn-hien-active");
+        });
+
+        document.getElementById("final-spin-toggle").addEventListener("click", function () {
+          this.classList.toggle("active");
+          if (this.classList.contains("active")) {
+            playSfx("Sounds/Final_Spin_Bell.mp3");
+          }
+        });
+
+        // ===================== BOTTOM MODE SWITCHING =====================
+        function setBottomMode(mode) {
+          bottomMode = mode;
+          document.getElementById("bottom-mode-1").classList.toggle("hidden", mode !== 1);
+          document.getElementById("bottom-mode-2").classList.toggle("hidden", mode !== 2);
+          if (mode !== 1) {
+            if (tossUpTimer) {
+              clearInterval(tossUpTimer);
+              tossUpTimer = null;
+            }
+            stopDnttTimers(true);
+            tossUpActive = false;
+            buzzerOpen = false;
+            buzzedPlayer = null;
+            renderScores();
+          } else {
+            renderDnttStatus();
+          }
+        }
+
+        function toggleHint() {
+          hintVisible = !hintVisible;
+          playSfx("Sounds/Letters_Reveal.mp3");
+          syncProjector();
+        }
+
+        document.getElementById("m1-hint").addEventListener("click", toggleHint);
+        document.getElementById("m2-hint").addEventListener("click", toggleHint);
+
+        // Mode 1 buttons
+        document.getElementById("m1-show").addEventListener("click", triggerShowBoard);
+
+        function buildShuffledHiddenQueue() {
+          const hiddenList = tiles
+            .filter(function (t) {
+              return t.char && t.state === "hidden";
+            })
+            .map(function (t) {
+              return t.index;
+            });
+          for (let i = hiddenList.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = hiddenList[i];
+            hiddenList[i] = hiddenList[j];
+            hiddenList[j] = tmp;
+          }
+          return hiddenList;
+        }
+
+        function runTossUpInterval(intervalMs) {
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          const stepMs = typeof intervalMs === "number" ? intervalMs : (isDnttRound(selectedRoundId) ? DNTT_LETTER_MS : 1200);
+          tossUpTimer = setInterval(function () {
+            // Bỏ qua các ô đã được mở thủ công trước đó
+            while (tossUpCursor < tossUpQueue.length && tiles[tossUpQueue[tossUpCursor]].state === "opened") {
+              tossUpCursor++;
+            }
+            if (tossUpCursor >= tossUpQueue.length) {
+              clearInterval(tossUpTimer);
+              tossUpTimer = null;
+              return;
+            }
+            tiles[tossUpQueue[tossUpCursor++]].state = "opened";
+            playSfx("Sounds/Letters_Open.mp3");
+            renderBoard();
+            syncProjector();
+          }, stepMs);
+        }
+
+        function findNextDnttId(currentId) {
+          const curNum = getDnttIndex(currentId);
+          for (let n = curNum + 1; n <= 8; n++) {
+            const candidateId = "dntt" + n;
+            const entry = roundBank[candidateId];
+            if (entry && entry.chars.some(Boolean)) {
+              return candidateId;
+            }
+          }
+          // Nếu các đề sau đang trống, vẫn cho chuyển sang đề kế tiếp trong 1..8 nếu còn
+          if (curNum >= 1 && curNum < 8) {
+            return "dntt" + (curNum + 1);
+          }
+          return null;
+        }
+
+        function startDnttClock() {
+          if (dnttClockTimer) {
+            clearInterval(dnttClockTimer);
+            dnttClockTimer = null;
+          }
+          dnttRunning = true;
+          dnttLastTick = Date.now();
+          dnttLastBroadcastSec = Math.ceil(dnttRemainingMs / 1000);
+          renderDnttStatus();
+          broadcastDnttTimerToProjector();
+
+          dnttClockTimer = setInterval(function () {
+            const now = Date.now();
+            dnttRemainingMs = Math.max(0, dnttRemainingMs - (now - dnttLastTick));
+            dnttLastTick = now;
+            renderDnttStatus();
+
+            const curSec = Math.ceil(dnttRemainingMs / 1000);
+            if (curSec !== dnttLastBroadcastSec) {
+              dnttLastBroadcastSec = curSec;
+              broadcastDnttTimerToProjector();
+              syncPlayersState();
+            }
+
+            if (dnttRemainingMs <= 0) {
+              // Hết 30 giây Đoán nhanh thần tốc
+              clearInterval(dnttClockTimer);
+              dnttClockTimer = null;
+              if (dnttAdvanceTimer) {
+                clearTimeout(dnttAdvanceTimer);
+                dnttAdvanceTimer = null;
+              }
+              if (tossUpTimer) {
+                clearInterval(tossUpTimer);
+                tossUpTimer = null;
+              }
+              dnttRunning = false;
+              tossUpActive = false;
+              buzzerOpen = false;
+              buzzedPlayer = null;
+              renderDnttStatus();
+              renderScores();
+              broadcastDnttTimerToProjector();
+            }
+          }, 100);
+        }
+
+        function loadNextDnttPuzzleInSession() {
+          if (dnttAdvanceTimer) {
+            clearTimeout(dnttAdvanceTimer);
+            dnttAdvanceTimer = null;
+          }
+          if (!dnttRunning || dnttRemainingMs <= 0) return;
+
+          const nextId = findNextDnttId(selectedRoundId);
+          if (!nextId) {
+            // Đã hoàn thành cả 8 ô chữ trước khi hết 30s
+            if (tossUpTimer) {
+              clearInterval(tossUpTimer);
+              tossUpTimer = null;
+            }
+            stopDnttTimers(false);
+            stopAudio();
+            tossUpActive = false;
+            buzzerOpen = false;
+            buzzedPlayer = null;
+            renderScores();
+            return;
+          }
+
+          selectedRoundId = nextId;
+          const data = roundBank[nextId];
+          usedLetters.clear();
+          selectedLetter = null;
+          hintVisible = false;
+          boardShown = true;
+          tonesRevealed = false;
+          buzzedPlayer = null;
+          buzzerOpen = true;
+          tossUpActive = true;
+
+          tiles.forEach(function (t, i) {
+            const ch = data.chars[i] || "";
+            t.char = ch;
+            t.state = ch ? "hidden" : "empty";
+          });
+
+          tossUpQueue = buildShuffledHiddenQueue();
+          tossUpCursor = 0;
+
+          selectXemDeRound(nextId);
+          renderBoard();
+          updateAlphabetUI();
+          renderRoundPicker();
+          renderDnttStatus();
+          renderScores();
+          syncProjector({ animateZoom: false });
+
+          if (tossUpQueue.length > 0) {
+            runTossUpInterval(DNTT_LETTER_MS);
+          }
+        }
+
+        function finishCurrentDnttPuzzle(isCorrect) {
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          if (dnttAdvanceTimer) {
+            clearTimeout(dnttAdvanceTimer);
+            dnttAdvanceTimer = null;
+          }
+
+          playSfx(isCorrect ? "Sounds/Letters_Solved_2.mp3" : "Sounds/Letters_Wrong.mp3");
+
+          // Hiện toàn bộ đáp án (có thanh điệu) cho cả trường hợp Đúng và Sai
+          tiles.forEach(function (t) {
+            if (t.char) t.state = "opened";
+          });
+          boardShown = true;
+          tonesRevealed = true;
+          buzzedPlayer = null;
+          buzzerOpen = false;
+
+          renderBoard();
+          renderScores();
+          syncProjector({ animateZoom: false });
+
+          if (dnttRunning && dnttRemainingMs > 0) {
+            const nextId = findNextDnttId(selectedRoundId);
+            if (nextId) {
+              dnttAdvanceTimer = setTimeout(loadNextDnttPuzzleInSession, DNTT_NEXT_DELAY_MS);
+            } else {
+              // Hết đề số 8
+              stopDnttTimers(false);
+              stopAudio();
+              tossUpActive = false;
+              renderScores();
+            }
+          } else {
+            tossUpActive = false;
+            renderScores();
+          }
+        }
+
+        document.getElementById("m1-start").addEventListener("click", function () {
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          if (dnttAdvanceTimer) {
+            clearTimeout(dnttAdvanceTimer);
+            dnttAdvanceTimer = null;
+          }
+
+          if (isDnttRound(selectedRoundId)) {
+            const hasHidden = tiles.some(function (t) {
+              return t.char && t.state === "hidden";
+            });
+            if (!hasHidden) {
+              tiles.forEach(function (t) {
+                if (t.char) t.state = "hidden";
+              });
+              renderBoard();
+            }
+            dnttRemainingMs = DNTT_DURATION_MS;
+            tossUpActive = true;
+            buzzerOpen = true;
+            buzzedPlayer = null;
+            tonesRevealed = false;
+            boardShown = true;
+            tossUpQueue = buildShuffledHiddenQueue();
+            tossUpCursor = 0;
+
+            playSound("Sounds/Bed_Fortune_Frenzy.mp3");
+            startDnttClock();
+            renderScores();
+            syncProjector({ animateZoom: false });
+            if (tossUpQueue.length > 0) {
+              runTossUpInterval(DNTT_LETTER_MS);
+            }
+            return;
+          }
+
+          tossUpActive = true;
+          buzzerOpen = true;
+          buzzedPlayer = null;
+          tossUpQueue = buildShuffledHiddenQueue();
+          tossUpCursor = 0;
+          renderScores();
+          if (tossUpQueue.length === 0) return;
+          boardShown = true;
+          playSound("Sounds/Bed_Toss_Up.mp3");
+          runTossUpInterval(1200);
+        });
+
+        document.getElementById("m1-pause").addEventListener("click", function () {
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          buzzerOpen = false;
+          buzzedPlayer = null;
+          renderScores();
+        });
+
+        document.getElementById("m1-resume").addEventListener("click", function () {
+          buzzedPlayer = null;
+          if (isDnttRound(selectedRoundId) && dnttRemainingMs <= 0) {
+            renderScores();
+            return;
+          }
+          if (tossUpActive) {
+            buzzerOpen = true;
+          }
+          renderScores();
+          if (tossUpTimer) return;
+          if (tossUpCursor >= tossUpQueue.length) {
+            tossUpQueue = buildShuffledHiddenQueue();
+            tossUpCursor = 0;
+          }
+          if (tossUpQueue.length === 0) return;
+          boardShown = true;
+          runTossUpInterval(isDnttRound(selectedRoundId) ? DNTT_LETTER_MS : 1200);
+        });
+
+        document.getElementById("m1-correct").addEventListener("click", function () {
+          if (isDnttRound(selectedRoundId) && dnttRunning) {
+            finishCurrentDnttPuzzle(true);
+            return;
+          }
+
+          if (tossUpTimer) {
+            clearInterval(tossUpTimer);
+            tossUpTimer = null;
+          }
+          if (isDnttRound(selectedRoundId)) {
+            stopDnttTimers(false);
+          }
+          tossUpQueue = [];
+          tossUpCursor = 0;
+          tossUpActive = false;
+          buzzerOpen = false;
+          buzzedPlayer = null;
+          stopAudio();
+          tiles.forEach(function (t) {
+            if (t.char) t.state = "opened";
+          });
+          boardShown = true;
+          tonesRevealed = true;
+          playSfx("Sounds/Bed_Toss_Up_Solved.mp3");
+          renderBoard();
+          renderScores();
+          syncProjector({ animateZoom: false });
+        });
+
+        document.getElementById("m1-wrong").addEventListener("click", function () {
+          if (isDnttRound(selectedRoundId)) {
+            finishCurrentDnttPuzzle(false);
+            return;
+          }
+
+          playSfx("Sounds/Letters_Wrong.mp3");
+          // Trả lời sai ở Đoán nhanh thường: không khóa chuông người chơi và tiếp tục hiện chữ cái
+          buzzedPlayer = null;
+          if (tossUpActive) {
+            buzzerOpen = true;
+            if (!tossUpTimer) {
+              if (tossUpCursor >= tossUpQueue.length) {
+                tossUpQueue = buildShuffledHiddenQueue();
+                tossUpCursor = 0;
+              }
+              if (tossUpQueue.length > 0) {
+                boardShown = true;
+                runTossUpInterval(1200);
+              }
+            }
+          }
+          renderScores();
+        });
+
+        document.getElementById("m1-next").addEventListener("click", function () {
+          // Nếu đang trong 30s Đoán nhanh thần tốc, chuyển ngay sang ô chữ tiếp theo mà vẫn giữ đồng hồ & nhạc
+          if (isDnttRound(selectedRoundId) && dnttRunning && dnttRemainingMs > 0) {
+            loadNextDnttPuzzleInSession();
+            return;
+          }
+
+          stopDnttTimers(true);
+          tossUpActive = false;
+          buzzerOpen = false;
+          buzzedPlayer = null;
+          // Nếu đang ở đề 1..7 của Đoán nhanh thần tốc (ngoài giờ chạy), chuyển tiếp sang đề kế tiếp
+          if (selectedRoundId.startsWith("dntt")) {
+            const curNum = parseInt(selectedRoundId.replace("dntt", ""), 10);
+            if (curNum >= 1 && curNum < 8) {
+              const nextId = "dntt" + (curNum + 1);
+              loadRoundToControl(nextId, false);
+              selectXemDeRound(nextId);
+              return;
+            }
+          }
+          setBottomMode(2);
+        });
+
+        // Mode 2 buttons
+        document.getElementById("m2-show").addEventListener("click", triggerShowBoard);
+
+        document.getElementById("m2-highlight").addEventListener("click", function () {
+          if (!selectedLetter) return;
+          clearHighlightTimers();
+          boardShown = true;
+          usedLetters.add(selectedLetter);
+          const matched = tiles.filter(function (t) {
+            return t.char && baseVietnameseLetter(t.char) === selectedLetter && t.state === "hidden";
+          });
+          if (matched.length === 0) {
+            playSfx("Sounds/Letters_Wrong.mp3");
+            updateAlphabetUI();
+            return;
+          }
+          matched.forEach(function (tile, idx) {
+            const timerId = setTimeout(function () {
+              if (tile.state !== "hidden") return;
+              tile.state = "highlighted";
+              playSfx("Sounds/Letters_Highlight.mp3");
+              renderBoard();
+              syncProjector();
+            }, idx * 800);
+            highlightTimers.push(timerId);
+          });
+          updateAlphabetUI();
+        });
+
+        document.getElementById("m2-open").addEventListener("click", function () {
+          clearHighlightTimers();
+          clearOpenTimers();
+          boardShown = true;
+          const highlighted = tiles.filter(function (t) {
+            return t.state === "highlighted";
+          });
+          highlighted.forEach(function (tile, idx) {
+            const timerId = setTimeout(function () {
+              if (tile.state !== "highlighted") return;
+              tile.state = "opened";
+              playSfx("Sounds/Letters_Open.mp3");
+              renderBoard();
+              syncProjector();
+            }, idx * 800);
+            openTimers.push(timerId);
+          });
+        });
+
+        document.getElementById("m2-reveal-all").addEventListener("click", function () {
+          clearHighlightTimers();
+          clearOpenTimers();
+          boardShown = true;
+          tonesRevealed = true;
+          tiles.forEach(function (t) {
+            if (t.char) t.state = "opened";
+          });
+          playSfx("Sounds/Letters_Solved.mp3");
+          renderBoard();
+          syncProjector({ animateZoom: false });
+        });
+
+        // ===================== SOUNDBOARD BUTTONS =====================
+        document.getElementById("btn-stop-music").addEventListener("click", stopAudio);
+
+        document.querySelectorAll("[data-sound]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            playSound(btn.getAttribute("data-sound"), btn);
+          });
+        });
+
+        // ===================== TOP 4 TABS NAVIGATION =====================
+        const tabs = {
+          about: { btn: document.getElementById("tab-about"), view: document.getElementById("view-about") },
+          room: { btn: document.getElementById("tab-room"), view: document.getElementById("view-room") },
+          control: { btn: document.getElementById("tab-control"), view: document.getElementById("view-control") },
+          xemde: { btn: document.getElementById("tab-xemde"), view: document.getElementById("view-xemde") },
+        };
+        let activeTabName = "control";
+
+        function switchTab(name) {
+          if (name === "control" && activeTabName === "control") {
+            setBottomMode(bottomMode === 2 ? 1 : 2);
+            return;
+          }
+          activeTabName = name;
+          Object.keys(tabs).forEach(function (key) {
+            const isTarget = key === name;
+            tabs[key].btn.classList.toggle("active", isTarget);
+            tabs[key].view.classList.toggle("hidden", !isTarget);
+          });
+        }
+
+        tabs.about.btn.addEventListener("click", function () { switchTab("about"); });
+        tabs.room.btn.addEventListener("click", function () { switchTab("room"); });
+        tabs.control.btn.addEventListener("click", function () { switchTab("control"); });
+        tabs.xemde.btn.addEventListener("click", function () { switchTab("xemde"); });
+
+        // ===================== PHÒNG CHƠI CONTROLS =====================
+        document.getElementById("room-apply-phrase").addEventListener("click", function () {
+          const phrase = document.getElementById("room-phrase").value;
+          const hint = document.getElementById("room-hint").value;
+          roundBank[selectedRoundId].chars = packTextTo60Chars(phrase);
+          roundBank[selectedRoundId].hint = hint;
+          selectXemDeRound(selectedRoundId);
+          loadRoundToControl(selectedRoundId, false);
+          switchTab("control");
+        });
+
+        document.getElementById("room-clear-board").addEventListener("click", function () {
+          roundBank[selectedRoundId].chars = Array(60).fill("");
+          roundBank[selectedRoundId].hint = "";
+          selectXemDeRound(selectedRoundId);
+          loadRoundToControl(selectedRoundId, false);
+        });
+
+        document.getElementById("room-set-mode1").addEventListener("click", function () {
+          setBottomMode(1);
+          switchTab("control");
+        });
+
+        document.getElementById("room-set-mode2").addEventListener("click", function () {
+          setBottomMode(2);
+          switchTab("control");
+        });
+
+        document.getElementById("room-bank-scores").addEventListener("click", function () {
+          players.forEach(function (p) {
+            p.total += p.round;
+            p.round = 0;
+          });
+          renderScores();
+          switchTab("control");
+        });
+
+        document.getElementById("room-reset-scores").addEventListener("click", function () {
+          players.forEach(function (p) {
+            p.round = 0;
+            p.total = 0;
+          });
+          renderScores();
+        });
+
+        function copyTextWithFeedback(btn, text) {
+          const original = btn.textContent;
+          const done = function () {
+            btn.textContent = "Đã sao chép!";
+            setTimeout(function () {
+              btn.textContent = original;
+            }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand("copy");
+              } catch (_) {}
+              document.body.removeChild(ta);
+              done();
+            });
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand("copy");
+            } catch (_) {}
+            document.body.removeChild(ta);
+            done();
+          }
+        }
+
+        document.getElementById("room-apply-code").addEventListener("click", function () {
+          if (!syncClient || !roomCodeInputEl) return;
+          const clean = window.GameSync.sanitizeRoomCode(roomCodeInputEl.value);
+          if (!clean) return;
+          roomCodeInputEl.value = clean;
+          syncClient.setRoomCode(clean);
+          updateRoomShareLinks(clean);
+        });
+
+        document.getElementById("room-new-code").addEventListener("click", function () {
+          if (!syncClient || !window.GameSync) return;
+          const next = window.GameSync.generateRoomCode();
+          if (roomCodeInputEl) roomCodeInputEl.value = next;
+          syncClient.setRoomCode(next);
+          updateRoomShareLinks(next);
+        });
+
+        document.getElementById("btn-copy-player").addEventListener("click", function () {
+          if (!syncClient || !window.GameSync) return;
+          copyTextWithFeedback(this, window.GameSync.buildRoleUrl("player.html", syncClient.getRoomCode()));
+        });
+
+        document.getElementById("btn-copy-projector").addEventListener("click", function () {
+          if (!syncClient || !window.GameSync) return;
+          copyTextWithFeedback(this, window.GameSync.buildRoleUrl("projector.html", syncClient.getRoomCode()));
+        });
+
+        // Hỗ trợ query ?tab=xemde hoặc ?mode=1
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("mode") === "1") {
+          setBottomMode(1);
+        } else {
+          setBottomMode(2);
+        }
+
+        // Khởi tạo
+        selectXemDeRound("dn1");
+        renderRoundPicker();
+        renderBoard();
+        updateAlphabetUI();
+        renderScores();
+
+        if (params.get("tab") === "xemde") {
+          switchTab("xemde");
+        }
+      })();
+    </script>
+  </body>
+</html>

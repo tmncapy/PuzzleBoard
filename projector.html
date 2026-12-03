@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Projector</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .projector-stage {
+        position: relative;
+        width: min(100vw, calc(100vh * 13.333 / 7.5));
+        height: min(100vh, calc(100vw * 7.5 / 13.333));
+        container-type: size;
+        background-image: url("Images/background.png");
+        background-position: center;
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        user-select: none;
+      }
+
+      .tile {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .tile img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: fill;
+        pointer-events: none;
+      }
+
+      @keyframes letterZoomIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.2);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .tile-letter {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding-top: 0.24em;
+        font-family: "Myriad Pro", "MyriadPro-Regular", "Segoe UI", Arial, Helvetica, sans-serif;
+        font-size: 3.57cqw;
+        font-weight: 400;
+        color: #000000;
+        line-height: 1;
+        pointer-events: none;
+        transform-origin: center center;
+      }
+
+      .tile-letter.zoom-in {
+        animation: letterZoomIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .dntt-timer {
+        position: absolute;
+        left: 50%;
+        bottom: 3.4%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 1.6cqw;
+        font-family: "Myriad Pro", "MyriadPro-Regular", "Segoe UI", Arial, Helvetica, sans-serif;
+        color: #ffffff;
+        text-shadow: 0 0.25cqw 0.9cqw rgba(0, 0, 0, 0.95);
+        pointer-events: none;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dntt-timer.hidden {
+        display: none;
+      }
+
+      .dntt-timer-puzzle {
+        font-size: 2.35cqw;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.78);
+        letter-spacing: 0.04em;
+      }
+
+      .dntt-timer-sec {
+        font-size: 4.6cqw;
+        font-weight: 700;
+        line-height: 1;
+        color: #ffd700;
+        letter-spacing: 0.02em;
+      }
+
+      .dntt-timer.urgent .dntt-timer-sec {
+        color: #ff3b30;
+      }
+
+      .room-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      }
+
+      .room-overlay.hidden {
+        display: none;
+      }
+
+      .room-card {
+        background: #111319;
+        border: 1px solid #374151;
+        border-radius: 12px;
+        padding: 24px 28px;
+        width: min(92vw, 380px);
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        text-align: center;
+      }
+
+      .room-card h2 {
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .room-card p {
+        font-size: 0.92rem;
+        color: #9ca3af;
+        line-height: 1.4;
+      }
+
+      .room-card-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      .room-card input {
+        flex: 1;
+        height: 44px;
+        background: #000000;
+        border: 1.5px solid #6b7280;
+        border-radius: 8px;
+        color: #ffffff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        outline: none;
+      }
+
+      .room-card input:focus {
+        border-color: #ffffff;
+      }
+
+      .room-card button {
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 8px;
+        border: none;
+        background: #215f9a;
+        color: #ffffff;
+        font-size: 0.98rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .room-card button:hover {
+        background: #2b75bd;
+      }
+
+      .audio-unlock-btn {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 40;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(17, 19, 25, 0.9);
+        color: #ffffff;
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .audio-unlock-btn.hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage" class="projector-stage" aria-label="Projector Board">
+      <div id="dntt-timer" class="dntt-timer hidden" aria-live="polite">
+        <span id="dntt-timer-puzzle" class="dntt-timer-puzzle">ĐỀ 1/8</span>
+        <span id="dntt-timer-sec" class="dntt-timer-sec">30s</span>
+      </div>
+    </div>
+
+    <button type="button" id="audio-unlock-btn" class="audio-unlock-btn hidden">Bấm vào đây để bật âm thanh Projector</button>
+
+    <div id="room-overlay" class="room-overlay hidden" role="dialog" aria-label="Kết nối mã phòng">
+      <form id="room-form" class="room-card">
+        <h2>Kết nối Projector</h2>
+        <p>Nhập mã phòng hiển thị ở tab Phòng chơi của bảng điều khiển (nhấn phím R bất cứ lúc nào để đổi mã).</p>
+        <div class="room-card-row">
+          <input type="text" id="projector-room-input" maxlength="16" placeholder="MÃ PHÒNG" autocomplete="off" />
+          <button type="submit">Kết nối</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="sync.js"></script>
+    <script>
+      (function () {
+        // Kích thước slide PowerPoint 16:9 (13.333 x 7.5 inch)
+        const SLIDE_WIDTH = 13.333;
+        const SLIDE_HEIGHT = 7.5;
+
+        // Danh sách 60 ô [height, width, horizontal(x), vertical(y)] theo toạ độ PPT
+        const BOX_COORDS = [
+          // Hàng 1 (14 ô)
+          [0.886, 0.598, 1.868, 1.767],
+          [0.886, 0.598, 2.560, 1.767],
+          [0.886, 0.598, 3.253, 1.767],
+          [0.886, 0.598, 3.945, 1.767],
+          [0.886, 0.598, 4.637, 1.767],
+          [0.886, 0.598, 5.329, 1.767],
+          [0.886, 0.598, 6.021, 1.767],
+          [0.886, 0.598, 6.714, 1.767],
+          [0.886, 0.598, 7.406, 1.767],
+          [0.886, 0.598, 8.098, 1.767],
+          [0.886, 0.598, 8.790, 1.767],
+          [0.886, 0.598, 9.482, 1.767],
+          [0.886, 0.598, 10.175, 1.767],
+          [0.886, 0.598, 10.867, 1.767],
+
+          // Hàng 2 (16 ô)
+          [0.886, 0.598, 1.176, 2.762],
+          [0.886, 0.598, 1.868, 2.762],
+          [0.886, 0.598, 2.560, 2.762],
+          [0.886, 0.598, 3.253, 2.762],
+          [0.886, 0.598, 3.945, 2.762],
+          [0.886, 0.598, 4.637, 2.762],
+          [0.886, 0.598, 5.329, 2.762],
+          [0.886, 0.598, 6.021, 2.762],
+          [0.886, 0.598, 6.714, 2.762],
+          [0.886, 0.598, 7.406, 2.762],
+          [0.886, 0.598, 8.098, 2.762],
+          [0.886, 0.598, 8.790, 2.762],
+          [0.886, 0.598, 9.482, 2.762],
+          [0.886, 0.598, 10.175, 2.762],
+          [0.886, 0.598, 10.867, 2.762],
+          [0.886, 0.598, 11.559, 2.762],
+
+          // Hàng 3 (16 ô)
+          [0.886, 0.598, 1.176, 3.756],
+          [0.886, 0.598, 1.868, 3.756],
+          [0.886, 0.598, 2.560, 3.756],
+          [0.886, 0.598, 3.253, 3.756],
+          [0.886, 0.598, 3.945, 3.756],
+          [0.886, 0.598, 4.637, 3.756],
+          [0.886, 0.598, 5.329, 3.756],
+          [0.886, 0.598, 6.021, 3.756],
+          [0.886, 0.598, 6.714, 3.756],
+          [0.886, 0.598, 7.406, 3.756],
+          [0.886, 0.598, 8.098, 3.756],
+          [0.886, 0.598, 8.790, 3.756],
+          [0.886, 0.598, 9.482, 3.756],
+          [0.886, 0.598, 10.175, 3.756],
+          [0.886, 0.598, 10.867, 3.756],
+          [0.886, 0.598, 11.559, 3.756],
+
+          // Hàng 4 (14 ô)
+          [0.886, 0.598, 1.868, 4.751],
+          [0.886, 0.598, 2.560, 4.751],
+          [0.886, 0.598, 3.253, 4.751],
+          [0.886, 0.598, 3.945, 4.751],
+          [0.886, 0.598, 4.637, 4.751],
+          [0.886, 0.598, 5.329, 4.751],
+          [0.886, 0.598, 6.021, 4.751],
+          [0.886, 0.598, 6.714, 4.751],
+          [0.886, 0.598, 7.406, 4.751],
+          [0.886, 0.598, 8.098, 4.751],
+          [0.886, 0.598, 8.790, 4.751],
+          [0.886, 0.598, 9.482, 4.751],
+          [0.886, 0.598, 10.175, 4.751],
+          [0.886, 0.598, 10.867, 4.751],
+        ];
+
+        const stage = document.getElementById("stage");
+        const fragment = document.createDocumentFragment();
+        const tileRefs = [];
+
+        BOX_COORDS.forEach(function (coord, idx) {
+          const height = coord[0];
+          const width = coord[1];
+          const x = coord[2];
+          const y = coord[3];
+
+          let row = 1;
+          let col = idx + 1;
+          if (idx >= 14 && idx < 30) {
+            row = 2;
+            col = idx - 14 + 1;
+          } else if (idx >= 30 && idx < 46) {
+            row = 3;
+            col = idx - 30 + 1;
+          } else if (idx >= 46) {
+            row = 4;
+            col = idx - 46 + 1;
+          }
+
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.id = "box-" + (idx + 1);
+          tile.dataset.index = String(idx + 1);
+          tile.dataset.row = String(row);
+          tile.dataset.col = String(col);
+
+          tile.style.width = ((width / SLIDE_WIDTH) * 100).toFixed(6) + "%";
+          tile.style.height = ((height / SLIDE_HEIGHT) * 100).toFixed(6) + "%";
+          tile.style.left = ((x / SLIDE_WIDTH) * 100).toFixed(6) + "%";
+          tile.style.top = ((y / SLIDE_HEIGHT) * 100).toFixed(6) + "%";
+
+          const img = document.createElement("img");
+          img.src = "Images/box1.png";
+          img.alt = "Box " + (idx + 1);
+          img.draggable = false;
+
+          const letter = document.createElement("span");
+          letter.className = "tile-letter";
+
+          tile.appendChild(img);
+          tile.appendChild(letter);
+          fragment.appendChild(tile);
+          tileRefs.push({ img: img, letter: letter });
+        });
+
+        stage.appendChild(fragment);
+
+        let showTimers = [];
+
+        function clearShowTimers() {
+          showTimers.forEach(function (id) {
+            clearTimeout(id);
+          });
+          showTimers = [];
+        }
+
+        function resetAllGreen() {
+          tileRefs.forEach(function (ref) {
+            ref.img.src = "Images/box1.png";
+            ref.letter.textContent = "";
+            ref.letter.classList.remove("zoom-in");
+          });
+        }
+
+        function stripVietnameseTone(ch) {
+          if (!ch) return "";
+          return ch
+            .normalize("NFD")
+            .replace(/[\u0300\u0301\u0303\u0309\u0323]/g, "")
+            .normalize("NFC")
+            .toUpperCase();
+        }
+
+        function setTileLetter(ref, nextLetter, animateZoom) {
+          const hadLetter = ref.letter.textContent !== "";
+          if (!nextLetter) {
+            ref.letter.textContent = "";
+            ref.letter.classList.remove("zoom-in");
+            return;
+          }
+          if (!hadLetter) {
+            ref.letter.classList.remove("zoom-in");
+            if (animateZoom) {
+              void ref.letter.offsetWidth;
+              ref.letter.textContent = nextLetter;
+              ref.letter.classList.add("zoom-in");
+            } else {
+              ref.letter.textContent = nextLetter;
+            }
+          } else if (ref.letter.textContent !== nextLetter) {
+            ref.letter.textContent = nextLetter;
+          }
+        }
+
+        function applyTileState(ref, t, tonesRevealed, animateZoom) {
+          if (!t || !t.char || t.state === "empty") {
+            ref.img.src = "Images/box1.png";
+            setTileLetter(ref, "", false);
+          } else if (t.state === "highlighted") {
+            ref.img.src = "Images/box2.png";
+            setTileLetter(ref, "", false);
+          } else if (t.state === "opened") {
+            ref.img.src = "Images/box3.png";
+            setTileLetter(ref, tonesRevealed ? t.char : stripVietnameseTone(t.char), animateZoom);
+          } else {
+            ref.img.src = "Images/box3.png";
+            setTileLetter(ref, "", false);
+          }
+        }
+
+        const dnttTimerEl = document.getElementById("dntt-timer");
+        const dnttTimerPuzzleEl = document.getElementById("dntt-timer-puzzle");
+        const dnttTimerSecEl = document.getElementById("dntt-timer-sec");
+        const audioUnlockBtn = document.getElementById("audio-unlock-btn");
+        const roomOverlayEl = document.getElementById("room-overlay");
+        const roomFormEl = document.getElementById("room-form");
+        const roomInputEl = document.getElementById("projector-room-input");
+
+        // ===================== PROJECTOR AUDIO ENGINE =====================
+        let currentAudio = null;
+        let pendingSoundSrc = null;
+
+        function stopProjectorAudio() {
+          pendingSoundSrc = null;
+          if (currentAudio) {
+            try {
+              currentAudio.pause();
+              currentAudio.currentTime = 0;
+            } catch (_) {}
+            currentAudio = null;
+          }
+        }
+
+        function playProjectorSound(src) {
+          if (!src) return;
+          stopProjectorAudio();
+          const audio = new Audio(src);
+          currentAudio = audio;
+          audio.onended = function () {
+            if (currentAudio === audio) {
+              currentAudio = null;
+              if (syncClient) {
+                syncClient.send("projector", { type: "AUDIO_ENDED", src: src });
+              }
+            }
+          };
+          audio
+            .play()
+            .then(function () {
+              if (audioUnlockBtn) audioUnlockBtn.classList.add("hidden");
+            })
+            .catch(function (err) {
+              if (err && err.name === "NotAllowedError") {
+                pendingSoundSrc = src;
+                if (audioUnlockBtn) audioUnlockBtn.classList.remove("hidden");
+              }
+            });
+        }
+
+        function playProjectorSfx(src) {
+          if (!src) return;
+          const sfx = new Audio(src);
+          sfx
+            .play()
+            .then(function () {
+              if (audioUnlockBtn) audioUnlockBtn.classList.add("hidden");
+            })
+            .catch(function (err) {
+              if (err && err.name === "NotAllowedError") {
+                if (audioUnlockBtn) audioUnlockBtn.classList.remove("hidden");
+              }
+            });
+        }
+
+        function unlockProjectorAudio() {
+          if (audioUnlockBtn) audioUnlockBtn.classList.add("hidden");
+          if (pendingSoundSrc) {
+            const srcToPlay = pendingSoundSrc;
+            pendingSoundSrc = null;
+            playProjectorSound(srcToPlay);
+          }
+        }
+
+        window.addEventListener("pointerdown", unlockProjectorAudio, { passive: true });
+        window.addEventListener("keydown", unlockProjectorAudio, { passive: true });
+        if (audioUnlockBtn) {
+          audioUnlockBtn.addEventListener("click", unlockProjectorAudio);
+        }
+
+        function renderDnttTimer(timerData) {
+          if (!dnttTimerEl) return;
+          if (!timerData || !timerData.visible) {
+            dnttTimerEl.classList.add("hidden");
+            dnttTimerEl.classList.remove("urgent");
+            return;
+          }
+          const sec = Math.max(0, Number(timerData.seconds) || 0);
+          const num = Number(timerData.puzzleNum) || 1;
+          const total = Number(timerData.totalPuzzles) || 8;
+          dnttTimerEl.classList.remove("hidden");
+          dnttTimerEl.classList.toggle("urgent", sec <= 5 && (timerData.running || sec === 0));
+          if (dnttTimerPuzzleEl) {
+            dnttTimerPuzzleEl.textContent = "ĐỀ " + num + "/" + total;
+          }
+          if (dnttTimerSecEl) {
+            dnttTimerSecEl.textContent = sec <= 0 ? "HẾT GIỜ" : sec + "s";
+          }
+        }
+
+        function handleProjectorMessage(msg) {
+          if (!msg || typeof msg !== "object") return;
+
+          if (roomOverlayEl && !roomOverlayEl.classList.contains("hidden")) {
+            roomOverlayEl.classList.add("hidden");
+          }
+
+          if (msg.type === "AUDIO_PLAY") {
+            playProjectorSound(msg.src);
+            return;
+          }
+          if (msg.type === "AUDIO_SFX") {
+            playProjectorSfx(msg.src);
+            return;
+          }
+          if (msg.type === "AUDIO_STOP") {
+            stopProjectorAudio();
+            return;
+          }
+
+          if ("dnttTimer" in msg) {
+            renderDnttTimer(msg.dnttTimer);
+          }
+          if (msg.type === "TIMER_STATE") {
+            return;
+          }
+          if (!Array.isArray(msg.tiles)) return;
+          const tonesRevealed = msg.tonesRevealed === true;
+          const animateZoom = msg.animateZoom !== false;
+
+          if (msg.type === "SHOW_BOARD") {
+            clearShowTimers();
+            resetAllGreen();
+
+            const delayMs = typeof msg.delayMs === "number" ? msg.delayMs : 150;
+            // Thứ tự chỉ số 0..59 đi đúng từ trái sang phải, từ trên xuống dưới (hàng 1 -> hàng 4)
+            let step = 0;
+            msg.tiles.forEach(function (t, i) {
+              const ref = tileRefs[i];
+              if (!ref || !t || !t.char || t.state === "empty") return;
+              const delay = step * delayMs;
+              step++;
+              const timerId = setTimeout(function () {
+                applyTileState(ref, t, tonesRevealed, false);
+              }, delay);
+              showTimers.push(timerId);
+            });
+            return;
+          }
+
+          if (msg.type === "BOARD_STATE") {
+            clearShowTimers();
+            if (msg.boardShown === false) {
+              resetAllGreen();
+              return;
+            }
+            msg.tiles.forEach(function (t, i) {
+              const ref = tileRefs[i];
+              if (!ref) return;
+              applyTileState(ref, t, tonesRevealed, animateZoom);
+            });
+          }
+        }
+
+        let syncClient = null;
+        const initialRoom = window.GameSync ? window.GameSync.getInitialRoomCode(false) : "";
+        if (roomInputEl && initialRoom) {
+          roomInputEl.value = initialRoom;
+        }
+
+        if (window.GameSync) {
+          syncClient = window.GameSync.createClient({
+            role: "projector",
+            roomCode: initialRoom,
+            onMessage: handleProjectorMessage,
+          });
+          if (initialRoom) {
+            syncClient.send("projector", { type: "PROJECTOR_HELLO" });
+          } else if (roomOverlayEl) {
+            roomOverlayEl.classList.remove("hidden");
+            if (roomInputEl) roomInputEl.focus();
+          }
+        }
+
+        if (roomFormEl) {
+          roomFormEl.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            if (!syncClient || !roomInputEl || !window.GameSync) return;
+            const clean = window.GameSync.sanitizeRoomCode(roomInputEl.value);
+            if (!clean) return;
+            roomInputEl.value = clean;
+            syncClient.setRoomCode(clean);
+            syncClient.send("projector", { type: "PROJECTOR_HELLO" });
+            if (roomOverlayEl) roomOverlayEl.classList.add("hidden");
+            try {
+              const u = new URL(window.location.href);
+              u.searchParams.set("room", clean);
+              window.history.replaceState(null, "", u.toString());
+            } catch (_) {}
+          });
+        }
+
+        document.addEventListener("keydown", function (ev) {
+          if (!roomOverlayEl) return;
+          if (ev.key === "Escape") {
+            if (syncClient && syncClient.getRoomCode()) {
+              roomOverlayEl.classList.add("hidden");
+            }
+            return;
+          }
+          if ((ev.key === "r" || ev.key === "R") && document.activeElement !== roomInputEl) {
+            roomOverlayEl.classList.toggle("hidden");
+            if (!roomOverlayEl.classList.contains("hidden") && roomInputEl) {
+              roomInputEl.value = syncClient ? syncClient.getRoomCode() : "";
+              roomInputEl.focus();
+              roomInputEl.select();
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
